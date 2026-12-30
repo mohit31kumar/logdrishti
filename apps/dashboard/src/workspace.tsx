@@ -82,6 +82,14 @@ function refreshSession() {
 function linkParameters() {
   return new URLSearchParams(location.hash.slice(1) || location.search);
 }
+class ApiRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
 async function api<T>(
   path: string,
   method = "GET",
@@ -99,7 +107,7 @@ async function api<T>(
   }
   if (!response.ok) {
     const info = await response.json().catch(() => ({}));
-    throw new Error(info.error ?? "Request failed");
+    throw new ApiRequestError(info.error ?? "Request failed", response.status);
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }
@@ -287,6 +295,9 @@ function Auth({ onLogin }: { onLogin: () => void }) {
               </button>
             )}
             <button onClick={() => setMode("forgot")}>Forgot password?</button>
+            <button onClick={() => setMode("resend")}>
+              Resend verification email
+            </button>
             {config.data?.registrationMode !== "disabled" &&
               (config.data?.registrationMode === "public" ||
                 parameters.has("invite")) && (
@@ -366,7 +377,10 @@ function Logs({ project }: { project: Project }) {
         source = new EventSource(
           "/api/v1/projects/" + project.id + "/stream?after=" + cursor.current,
         );
-        source.onopen = () => setStream("Live");
+        source.onopen = () => {
+          setError(null);
+          setStream("Live");
+        };
         source.onmessage = (event) => {
           try {
             const log = JSON.parse(event.data) as Log;
@@ -387,6 +401,14 @@ function Logs({ project }: { project: Project }) {
         if (!cancelled) {
           setError(e);
           setStream("Disconnected");
+          // A failed history/auth preflight must not permanently stop live replay.
+          // Do not hammer the API when the user is no longer authorized.
+          if (
+            !(e instanceof ApiRequestError) ||
+            e.status >= 500 ||
+            e.status === 429
+          )
+            retry = setTimeout(() => void connect(), 2000);
         }
       }
     }
@@ -569,7 +591,11 @@ function Keys({ project }: { project: Project }) {
     queryKey: ["keys", project.id],
     queryFn: () => api<Key[]>("/projects/" + project.id + "/keys"),
   });
-  const [secret, setSecret] = useState("");
+  const [secret, setSecret] = useState<{
+    key: string;
+    service: string;
+    environment: string;
+  } | null>(null);
   const [error, setError] = useState<unknown>(null);
   async function create(event: FormEvent<HTMLFormElement>) {
     const data = formValues(event);
@@ -579,7 +605,11 @@ function Keys({ project }: { project: Project }) {
         "POST",
         data,
       );
-      setSecret(r.key);
+      setSecret({
+        key: r.key,
+        service: String(data.service).trim(),
+        environment: String(data.environment).trim(),
+      });
       void client.invalidateQueries({ queryKey: ["keys", project.id] });
     } catch (e) {
       setError(e);
@@ -593,7 +623,11 @@ function Keys({ project }: { project: Project }) {
           "POST",
           {},
         );
-        setSecret(r.key);
+        setSecret({
+          key: r.key,
+          service: k.service,
+          environment: k.environment,
+        });
       } else {
         await api("/projects/" + project.id + "/keys/" + k.id, "DELETE");
       }
@@ -623,20 +657,24 @@ function Keys({ project }: { project: Project }) {
       {secret && (
         <Panel title="Copy the key — shown only once">
           <div className="secret">
-            <code>{secret}</code>
+            <code>{secret.key}</code>
             <button
               onClick={() =>
-                void navigator.clipboard.writeText(secret).catch(setError)
+                void navigator.clipboard.writeText(secret.key).catch(setError)
               }
             >
               <Copy size={15} /> Copy
             </button>
-            <button onClick={() => setSecret("")}>Dismiss</button>
+            <button onClick={() => setSecret(null)}>Dismiss</button>
           </div>
           <pre>
             {'import { initialize } from "@logdrishti/node";\ninitialize({ endpoint: "' +
               location.origin +
-              '", apiKey: process.env.LOGDRISHTI_API_KEY, service: "api", environment: "production" });'}
+              '", apiKey: process.env.LOGDRISHTI_API_KEY, service: ' +
+              JSON.stringify(secret.service) +
+              ", environment: " +
+              JSON.stringify(secret.environment) +
+              " });"}
           </pre>
           <p>
             Use the exact service and environment selected above. SDK publishing

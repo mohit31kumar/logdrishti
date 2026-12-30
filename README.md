@@ -42,3 +42,11 @@ Unit/API tests use Vitest and Supertest; integration tests require real services
 The SDK package names are provisional; ownership of the @logdrishti npm scope must be confirmed before release. All workspace packages are private as a publication safeguard. No automatic publishing or deployments. MIT license.
 
 See [V1 candidate and launch checklist](docs/release/v1-candidate.md) for API, deployment and verification details.
+
+### Local pilot (Phase 07)
+
+After the regular build and tests, run the documented
+[Docker-free local pilot](docs/release/local-pilot.md) against a disposable
+native PostgreSQL database and a separate Redis instance. This exercises the
+compiled SDK, real browser dashboard, API and BullMQ worker with synthetic data.
+CI runs the same pilot; no external deployment or npm publishing is required.

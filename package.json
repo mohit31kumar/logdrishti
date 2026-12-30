@@ -18,7 +18,8 @@
     "test:e2e": "playwright test",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "db:migrate": "pnpm --filter @logdrishti/database db:migrate",
-    "db:status": "pnpm --filter @logdrishti/database db:status"
+    "db:status": "pnpm --filter @logdrishti/database db:status",
+    "test:pilot": "node tests/pilot/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

@@ -42,3 +42,19 @@ jobs:
           TEST_REDIS_URL: redis://127.0.0.1:6379/0
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - name: Provision isolated local pilot services
+        run: |
+          sudo -u postgres createdb -O logdrishti_ci logdrishti_pilot
+          redis-server --port 6381 --bind 127.0.0.1 --daemonize yes --save "" --appendonly no --pidfile /tmp/logdrishti-pilot-redis.pid
+          redis-cli -p 6381 ping
+      - name: Full native local pilot (real browser, SDK, API and worker)
+        run: pnpm test:pilot
+        env:
+          LOGDRISHTI_PILOT_DISPOSABLE: "true"
+          PILOT_DATABASE_URL: postgresql://logdrishti_ci:ci-only@127.0.0.1:5432/logdrishti_pilot
+          PILOT_REDIS_URL: redis://127.0.0.1:6381/0
+      - name: SDK release preflight (pack only)
+        run: bash scripts/release-preflight.sh
+      - name: Stop disposable pilot Redis
+        if: always()
+        run: redis-cli -p 6381 shutdown nosave || true
