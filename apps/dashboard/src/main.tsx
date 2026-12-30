@@ -17,6 +17,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import "./styles.css";
+import { AuthenticatedApp } from "./workspace";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -122,11 +123,10 @@ function App() {
           <div className="notice">
             <Activity size={22} />
             <div>
-              <h2>Phase 02 — Core SDK</h2>
+              <h2>Infrastructure diagnostics</h2>
               <p>
-                The Node SDK is implemented. Server ingestion, sign-in, project
-                management and live streaming are not available yet. This screen
-                reports actual infrastructure connectivity.
+                This screen reports actual infrastructure connectivity when the
+                authenticated API is unavailable.
               </p>
             </div>
           </div>
@@ -139,7 +139,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <App />
+        <AuthenticatedApp fallback={<App />} />
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

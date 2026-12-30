@@ -31,3 +31,63 @@ test("degraded readiness is displayed accurately", async ({ page }) => {
   await expect(page.getByText("Unavailable", { exact: true })).toBeVisible();
   await expect(page.getByText("Connected", { exact: true })).toBeVisible();
 });
+
+test("authenticated workspace displays scoped logs and switches projects", async ({
+  page,
+}) => {
+  const org = "a9c97531-6276-4382-a3c0-02b27780cf89",
+    project = "0b51dfe8-90cc-495c-a132-cd9753e53920";
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const data = path.endsWith("/auth/config")
+      ? { registrationMode: "public", github: false }
+      : path.endsWith("/auth/me")
+        ? { id: "user", name: "Developer", email: "test@example.com" }
+        : path.endsWith("/organizations")
+          ? [{ id: org, name: "My workspace", role: "owner" }]
+          : path.endsWith("/projects")
+            ? [
+                {
+                  id: project,
+                  name: "B2B API",
+                  role: "owner",
+                  retention_days: 7,
+                },
+              ]
+            : path.endsWith("/logs")
+              ? [
+                  {
+                    cursor: "1",
+                    received_at: new Date().toISOString(),
+                    payload: {
+                      timestamp: new Date().toISOString(),
+                      level: "error",
+                      service: "api",
+                      environment: "production",
+                      source: "console",
+                      message: "Database connection failed",
+                    },
+                  },
+                ]
+              : path.endsWith("/keys")
+                ? []
+                : null;
+    if (path.endsWith("/stream"))
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: ": connected\n\n",
+      });
+    return route.fulfill({ status: 200, json: data });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Live logs" })).toBeVisible();
+  await expect(page.getByText("Database connection failed")).toBeVisible();
+  await page.getByRole("button", { name: "API keys" }).click();
+  await expect(
+    page.getByRole("heading", { name: "API keys", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Create an ingestion key" }),
+  ).toBeVisible();
+});

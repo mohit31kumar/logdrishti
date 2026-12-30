@@ -1,6 +1,6 @@
 # @logdrishti/node — development SDK
 
-A zero-runtime-dependency Node.js 22+ SDK. ESM, CommonJS and TypeScript declarations are generated together. This package is private in the workspace; it is **not published** and is not ready for live customer workloads because the LogDrishti backend does not yet implement authentication or ingestion.
+A zero-runtime-dependency Node.js 22+ SDK. ESM, CommonJS and TypeScript declarations are generated together. This package is private in the workspace; it is **not published** and must not be used for production customer workloads until the staging pilot and release approvals are complete.
 
 Build this repository using `pnpm install --frozen-lockfile && pnpm build`. Run the local-only mock demo:
 

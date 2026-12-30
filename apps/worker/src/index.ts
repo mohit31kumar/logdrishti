@@ -1,7 +1,8 @@
-import { Worker } from "bullmq";
+import { Worker, Queue } from "bullmq";
 import { readEnvironment } from "@logdrishti/shared";
 import { MAINTENANCE_QUEUE } from "@logdrishti/redis";
 import pino from "pino";
+import { createDatabase, maintainDatabase } from "@logdrishti/database";
 
 const logger = pino();
 const env = readEnvironment();
@@ -15,10 +16,36 @@ const connection = {
   tls: url.protocol === "rediss:" ? { rejectUnauthorized: true } : undefined,
   maxRetriesPerRequest: null,
 };
+const db = createDatabase({
+  url: env.DATABASE_URL,
+  ssl: env.DATABASE_SSL,
+  poolMax: 2,
+});
+const queue = new Queue(MAINTENANCE_QUEUE, { connection });
+queue.on("error", () => logger.error("Maintenance queue error"));
+void queue
+  .upsertJobScheduler(
+    "retention-v1",
+    { every: 60000 },
+    {
+      name: "retention",
+      data: {},
+      opts: {
+        removeOnComplete: 100,
+        removeOnFail: 100,
+        attempts: 3,
+        backoff: { type: "exponential", delay: 5000 },
+      },
+    },
+  )
+  .catch(() => logger.error("Maintenance scheduler setup failed"));
 const worker = new Worker(
   MAINTENANCE_QUEUE,
   async (job) => {
-    // Actual maintenance jobs are introduced with storage and authentication.
+    if (job.name === "retention") {
+      await maintainDatabase(db);
+      return { status: "ok" };
+    }
     if (job.name !== "foundation-healthcheck")
       throw new Error("Unsupported job");
     return { status: "ok" };
@@ -35,6 +62,8 @@ async function shutdown() {
   const timer = setTimeout(() => process.exit(1), 15000);
   try {
     await worker.close();
+    await queue.close();
+    await db.close();
   } finally {
     clearTimeout(timer);
   }

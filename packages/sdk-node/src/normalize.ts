@@ -22,7 +22,8 @@ const DEFAULT_FIELDS = [
 ];
 const canonical = (key: string) => key.toLowerCase().replace(/[_-]/g, "");
 const LIMIT = 32768;
-const trim = (s: string, n = LIMIT) => (s.length > n ? s.slice(0, n) + "…" : s);
+const trim = (s: string, n = LIMIT) =>
+  s.length > n ? s.slice(0, n - 1) + "…" : s;
 export function makeRedactor(config: Config) {
   const rules = config.redaction;
   const defaults = rules.useDefaults ? DEFAULT_FIELDS : [];

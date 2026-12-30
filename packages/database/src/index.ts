@@ -2,6 +2,10 @@ import { DataTypes, Model, Sequelize } from "sequelize";
 import type { ModelStatic, Optional } from "sequelize";
 import { SequelizeStorage, Umzug } from "umzug";
 import type { MigrationParams } from "umzug";
+import { securitySchema, securityDown } from "./security.js";
+export * from "./security.js";
+import { logSchema, logDown } from "./logs.js";
+export * from "./logs.js";
 
 export interface DatabaseOptions {
   url: string;
@@ -83,6 +87,31 @@ export function createMigrator(sequelize: Sequelize) {
           await context.dropTable("platform_metadata");
         },
       },
+      {
+        name: "0002-security",
+        async up({ context }) {
+          await context.sequelize.transaction(async (transaction) => {
+            await context.sequelize.query(securitySchema, { transaction });
+          });
+        },
+        async down({ context }) {
+          await context.sequelize.query(securityDown);
+        },
+      },
+      {
+        name: "0003-logs",
+        async up({ context }) {
+          await context.sequelize.transaction(async (transaction) => {
+            await context.sequelize.query(logSchema, { transaction });
+          });
+        },
+        async down({ context }) {
+          await context.sequelize.transaction(async (transaction) => {
+            await context.sequelize.query(logDown, { transaction });
+          });
+        },
+      },
     ],
   });
 }
+export * from "./maintenance.js";

@@ -2,7 +2,7 @@
 
 See beyond your terminal. An independent, self-hostable application logging and monitoring platform, with a future managed cloud offering. This repository is public for development. Official V1 and npm releases require separate approval.
 
-**Status: Phase 02 core SDK, not production ready.** The Node capture and HTTPS delivery SDK can be exercised against a local mock ingestion server. No platform ingestion, authentication, authorization, live streaming, real maintenance jobs, or published packages yet. Do not connect production applications or expose the platform publicly. The dashboard shows real database/Redis connectivity only.
+**Status: V1 implementation candidate — production pilot and release pending.** Includes the Node SDK, authenticated ingestion, multi-tenant accounts, live dashboard, scoped keys, session monitoring, and maintenance worker. No production deployments or npm publishing have been performed. Do not connect production applications until the staging/security/pilot gates have been passed.
 
 ## Requirements
 
@@ -13,7 +13,7 @@ See beyond your terminal. An independent, self-hostable application logging and 
 
 ```bash
 cp .env.example .env
-# Configure PostgreSQL and Redis credentials in .env; never commit it.
+# Configure PostgreSQL, Redis, SMTP, APP_ORIGIN, JWT_SIGNING_KEY in .env; never commit it.
 pnpm install --frozen-lockfile
 pnpm build
 pnpm db:migrate
@@ -35,8 +35,10 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-Unit/API tests use Vitest and Supertest; integration tests require real services, and Playwright tests mock infrastructure requests to verify the dashboard. GitHub Actions runs all checks without container services. See [SDK guide](packages/sdk-node/README.md), [Phase 02 wire protocol](docs/sdk/phase-02.md), [deployment](docs/deployment/native-vps.md), [architecture](docs/architecture/phase-01.md), [security](docs/security/baseline.md), [SDK](docs/sdk/foundation.md), and [API](docs/api/foundation.md).
+Unit/API tests use Vitest and Supertest; integration tests require real services, and Playwright tests verify the dashboard with controlled API responses. GitHub Actions runs all checks without container services. See [SDK guide](packages/sdk-node/README.md), [Phase 02 wire protocol](docs/sdk/phase-02.md), [deployment](docs/deployment/native-vps.md), [architecture](docs/architecture/phase-01.md), [security](docs/security/baseline.md), [SDK](docs/sdk/foundation.md), and [API](docs/api/foundation.md).
 
 ## Scope and release
 
 The SDK package names are provisional; ownership of the @logdrishti npm scope must be confirmed before release. All workspace packages are private as a publication safeguard. No automatic publishing or deployments. MIT license.
+
+See [V1 candidate and launch checklist](docs/release/v1-candidate.md) for API, deployment and verification details.

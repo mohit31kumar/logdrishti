@@ -19,3 +19,9 @@ Run migrations only once, not in each PM2 instance. PM2 cluster mode accepts req
 Use scripts/bootstrap.sh and scripts/update.sh from the checkout (update script does not pull or overwrite local changes). Install only acknowledged dependencies. Rollback must account for schema changes; do not automatically roll back database migrations. Separate worker and API processes can later deploy to different hosts.
 
 Cloud target: persistent Node service for API and worker, managed Redis and PostgreSQL, static frontend. Prefer same-origin reverse proxy for cookies/SSE, configure trusted proxy deliberately, and verify SSE connection limits on actual providers. No cloud resources have been created.
+
+## Candidate configuration
+
+Before starting PM2 in staging, populate `APP_ORIGIN=https://your-staging-host`, `JWT_SIGNING_KEY` (generate once, share across replicas), `SMTP_HOST`, `SMTP_FROM` and SMTP credentials. Set `TRUST_PROXY_LOOPBACK=true` only when Nginx is the sole ingress and the API binds loopback. Configure the optional GitHub OAuth callback at `APP_ORIGIN/api/v1/auth/github/callback`. A public registration mode is configurable and rate-limited; consider invitation-only for pilot. Do not copy production B2B secrets into test logs. For a cloud deployment use a persistent Node API and worker, managed Postgres/Redis, and same-origin dashboard proxy with streaming support. Actual credentials, capacity and network limits must be verified on the selected provider.
+
+See [candidate launch gates](../release/v1-candidate.md). No pilot or public production deployment has been executed.

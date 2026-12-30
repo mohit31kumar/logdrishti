@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const PRODUCT_NAME = "LogDrishti";
-export const PHASE = 2;
+export const PHASE = 4;
+export { z };
 export const logLevelSchema = z.enum([
   "trace",
   "debug",
@@ -39,6 +40,10 @@ export const environmentSchema = z.object({
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   REDIS_URL: urlFor(["redis:", "rediss:"]),
   REGISTRATION_MODE: registrationModeSchema.default("public"),
+  MAX_ORGANIZATIONS: z.coerce.number().int().min(1).max(1000).default(10),
+  MAX_PROJECTS: z.coerce.number().int().min(1).max(1000).default(20),
+  MAX_API_KEYS: z.coerce.number().int().min(1).max(1000).default(50),
+  REGISTRATION_RATE_LIMIT: z.coerce.number().int().min(1).max(1000).default(10),
   DEFAULT_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(7),
 });
 export type Environment = z.infer<typeof environmentSchema>;
