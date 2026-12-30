@@ -1,4 +1,4 @@
-name: Phase 01 CI
+name: LogDrishti CI
 on:
   push:
     branches: [main]
@@ -25,6 +25,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: node examples/node-esm/index.mjs && node examples/node-commonjs/index.cjs
+      - run: node examples/sdk-local-demo.mjs
       - name: Start native PostgreSQL and Redis
         run: |
           sudo apt-get update

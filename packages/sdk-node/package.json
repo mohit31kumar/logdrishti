@@ -1,13 +1,13 @@
 {
   "name": "@logdrishti/node",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts --clean --target node22",
+    "build": "tsup src/index.ts src/register.ts --format esm,cjs --dts --clean --target node22",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "devDependencies": {
     "tsup": "^8.5.0"
@@ -24,6 +24,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./register": {
+      "import": {
+        "types": "./dist/register.d.ts",
+        "default": "./dist/register.js"
+      },
+      "require": {
+        "types": "./dist/register.d.cts",
+        "default": "./dist/register.cjs"
+      }
     }
   },
   "files": [
@@ -31,5 +41,11 @@
     "README.md"
   ],
   "module": "./dist/index.js",
-  "sideEffects": false
+  "sideEffects": [
+    "./dist/register.js",
+    "./dist/register.cjs"
+  ],
+  "engines": {
+    "node": ">=22"
+  }
 }

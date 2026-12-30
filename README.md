@@ -2,7 +2,7 @@
 
 See beyond your terminal. An independent, self-hostable application logging and monitoring platform, with a future managed cloud offering. This repository is public for development. Official V1 and npm releases require separate approval.
 
-**Status: Phase 01 foundation, not production ready.** No log capture, ingestion, authentication, authorization, live log streaming, real maintenance jobs, or published SDKs yet. Do not connect production applications or expose the platform publicly. The dashboard shows real database/Redis connectivity only.
+**Status: Phase 02 core SDK, not production ready.** The Node capture and HTTPS delivery SDK can be exercised against a local mock ingestion server. No platform ingestion, authentication, authorization, live streaming, real maintenance jobs, or published packages yet. Do not connect production applications or expose the platform publicly. The dashboard shows real database/Redis connectivity only.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-Unit/API tests use Vitest and Supertest; integration tests require real services, and Playwright tests mock infrastructure requests to verify the dashboard. GitHub Actions runs all checks without container services. See [deployment](docs/deployment/native-vps.md), [architecture](docs/architecture/phase-01.md), [security](docs/security/baseline.md), [SDK](docs/sdk/foundation.md), and [API](docs/api/foundation.md).
+Unit/API tests use Vitest and Supertest; integration tests require real services, and Playwright tests mock infrastructure requests to verify the dashboard. GitHub Actions runs all checks without container services. See [SDK guide](packages/sdk-node/README.md), [Phase 02 wire protocol](docs/sdk/phase-02.md), [deployment](docs/deployment/native-vps.md), [architecture](docs/architecture/phase-01.md), [security](docs/security/baseline.md), [SDK](docs/sdk/foundation.md), and [API](docs/api/foundation.md).
 
 ## Scope and release
 

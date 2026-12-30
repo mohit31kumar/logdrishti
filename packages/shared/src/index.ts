@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const PRODUCT_NAME = "LogDrishti";
-export const PHASE = 1;
+export const PHASE = 2;
 export const logLevelSchema = z.enum([
   "trace",
   "debug",
@@ -85,3 +85,37 @@ export const logEventSchema = z.object({
     .optional(),
 });
 export type LogEvent = z.infer<typeof logEventSchema>;
+
+// Phase 02 wire contracts. The ingestion routes remain closed until auth/storage phases.
+export const ingestionBatchSchema = z
+  .object({ logs: z.array(logEventSchema).min(1).max(100) })
+  .strict();
+export const ingestionAckSchema = z
+  .object({ acknowledgedEventIds: z.array(z.uuid()).min(1).max(100) })
+  .strict();
+export const serviceSignalSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    instanceId: z.uuid(),
+    sessionId: z.uuid(),
+    service: z.string().min(1).max(128),
+    environment: z.string().min(1).max(128),
+    timestamp: z.iso.datetime({ offset: true }),
+    startedAt: z.iso.datetime({ offset: true }),
+    sdkVersion: z.string().min(1).max(32),
+    metrics: z.object({
+      pid: z.number().int().positive(),
+      uptimeSeconds: z.number().nonnegative(),
+      rssBytes: z.number().nonnegative(),
+      heapUsedBytes: z.number().nonnegative(),
+      heapTotalBytes: z.number().nonnegative(),
+      cpuUserMicros: z.number().nonnegative(),
+      cpuSystemMicros: z.number().nonnegative(),
+    }),
+    queue: z.object({
+      memoryEvents: z.number().int().nonnegative(),
+      diskEvents: z.number().int().nonnegative(),
+      dropped: z.number().int().nonnegative(),
+    }),
+  })
+  .strict();

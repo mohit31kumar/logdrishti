@@ -16,5 +16,5 @@ it("accepts local development only over HTTP", () =>
   expect(() =>
     validateOptions({ ...options, endpoint: "http://127.0.0.1:4000" }),
   ).not.toThrow());
-it("exposes a non-ready marker rather than pretending to capture logs", () =>
-  expect(SDK_READY).toBe(false));
+it("exposes the implemented SDK marker without implying connectivity", () =>
+  expect(SDK_READY).toBe(true));

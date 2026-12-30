@@ -122,11 +122,11 @@ function App() {
           <div className="notice">
             <Activity size={22} />
             <div>
-              <h2>Phase 01 foundation</h2>
+              <h2>Phase 02 — Core SDK</h2>
               <p>
-                Log capture, sign-in, project management and live streaming are
-                not available yet. This screen reports actual infrastructure
-                connectivity.
+                The Node SDK is implemented. Server ingestion, sign-in, project
+                management and live streaming are not available yet. This screen
+                reports actual infrastructure connectivity.
               </p>
             </div>
           </div>

@@ -1,51 +1,80 @@
-// Phase 01 public surface only. No side effects, process hooks, or network requests.
-export const SDK_VERSION = "0.1.0";
-export const SDK_READY = false as const;
-export interface SdkOptions {
-  endpoint: string;
-  apiKey: string;
-  service: string;
-  environment: string;
-  capture?: {
-    console?: boolean;
-    stdout?: boolean;
-    stderr?: boolean;
-    errors?: boolean;
-    warnings?: boolean;
+import { randomUUID } from "node:crypto";
+import { Client } from "./client.js";
+import { normalizeOptions, validateOptions } from "./config.js";
+import {
+  SDK_READY,
+  SDK_VERSION,
+  type LogDrishtiClient,
+  type SdkOptions,
+  type SdkStats,
+} from "./types.js";
+
+export { SDK_READY, SDK_VERSION, validateOptions };
+export type {
+  SdkOptions,
+  LogDrishtiClient,
+  LogLevel,
+  LogSource,
+  LogEvent,
+  SdkStats,
+} from "./types.js";
+const SLOT = Symbol.for("logdrishti.node.client.v1");
+const globalSlot = globalThis as typeof globalThis &
+  Record<symbol, LogDrishtiClient | undefined>;
+function disabled(): LogDrishtiClient {
+  const stats: SdkStats = {
+    active: false,
+    queuedEvents: 0,
+    queuedBytes: 0,
+    diskEvents: 0,
+    diskBytes: 0,
+    captured: 0,
+    acknowledged: 0,
+    dropped: 0,
+    failures: 1,
+    suspended: false,
+    diskEnabled: false,
+    lastError: "SDK initialization failed",
   };
-  redaction?: {
-    enabled?: boolean;
-    useDefaults?: boolean;
-    fields?: string[];
-    replacement?: string;
+  return {
+    instanceId: randomUUID(),
+    sessionId: randomUUID(),
+    log() {},
+    capture() {},
+    resume() {},
+    getStats() {
+      return { ...stats };
+    },
+    async flush() {
+      return { ...stats };
+    },
+    async shutdown() {
+      return { ...stats };
+    },
   };
-  diskBuffer?: { enabled?: boolean; maxBytes?: number; directory?: string };
 }
-export function validateOptions(input: SdkOptions): void {
-  let endpoint: URL;
+/** Importing does nothing. Explicit initialization is fail-open and process-local.
+ * Use validateOptions() for strict startup-time configuration validation.
+ */
+export function initialize(options: SdkOptions): LogDrishtiClient {
+  const existing = globalSlot[SLOT];
+  if (existing) return existing;
   try {
-    endpoint = new URL(input.endpoint);
+    const config = normalizeOptions(options);
+    const client = new Client(config, () => {
+      if (globalSlot[SLOT] === client) delete globalSlot[SLOT];
+    });
+    client.start();
+    globalSlot[SLOT] = client;
+    return client;
   } catch {
-    throw new Error("Invalid endpoint");
-  }
-  if (
-    endpoint.protocol !== "https:" &&
-    !(
-      endpoint.protocol === "http:" &&
-      ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)
-    )
-  ) {
-    throw new Error(
-      "Endpoint must use HTTPS (HTTP is allowed for loopback development only)",
-    );
-  }
-  if (endpoint.username || endpoint.password)
-    throw new Error("Endpoint must not include credentials");
-  if (
-    ![input.apiKey, input.service, input.environment].every(
-      (v) => typeof v === "string" && v.trim().length > 0,
-    )
-  ) {
-    throw new Error("API key, service and environment are required");
+    try {
+      void Promise.resolve(
+        options?.onDiagnostic?.("SDK initialization failed"),
+      ).catch(() => {});
+    } catch {
+      /* No host failure. */
+    }
+    return disabled();
   }
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { readEnvironment, logEventSchema } from "./index.js";
+import {
+  readEnvironment,
+  logEventSchema,
+  ingestionBatchSchema,
+  ingestionAckSchema,
+  serviceSignalSchema,
+} from "./index.js";
 
 const env = {
   DATABASE_URL: "postgres://local:local@localhost/demo",
@@ -28,4 +34,35 @@ describe("configuration", () => {
   });
   it("rejects malformed log events", () =>
     expect(logEventSchema.safeParse({ message: "hello" }).success).toBe(false));
+});
+
+describe("Phase 02 contracts", () => {
+  it("validates the batch and durable acknowledgement shapes", () => {
+    const id = "12345678-1234-4234-8234-123456789abc";
+    const event = {
+      schemaVersion: 1,
+      eventId: id,
+      timestamp: "2026-12-30T12:00:00.000Z",
+      level: "info",
+      source: "manual",
+      message: "hello",
+      instanceId: id,
+      sessionId: id,
+      sequence: 0,
+      service: "api",
+      environment: "test",
+    };
+    expect(ingestionBatchSchema.safeParse({ logs: [event] }).success).toBe(
+      true,
+    );
+    expect(ingestionBatchSchema.safeParse({ logs: [] }).success).toBe(false);
+    expect(
+      ingestionAckSchema.safeParse({ acknowledgedEventIds: [id] }).success,
+    ).toBe(true);
+    expect(ingestionAckSchema.safeParse({ ok: true }).success).toBe(false);
+  });
+  it("rejects invalid control payloads", () =>
+    expect(serviceSignalSchema.safeParse({ schemaVersion: 1 }).success).toBe(
+      false,
+    ));
 });
