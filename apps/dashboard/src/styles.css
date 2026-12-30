@@ -542,3 +542,13 @@ select {
     font-size: 25px;
   }
 }
+.form-grid textarea {
+  width: 100%;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px;
+  resize: vertical;
+  font: inherit;
+}

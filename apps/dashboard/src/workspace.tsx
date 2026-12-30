@@ -66,6 +66,22 @@ type Session = {
 };
 type Member = { id: string; name: string; email: string; role: string };
 let refreshing: Promise<boolean> | null = null;
+function refreshSession() {
+  refreshing ??= fetch("/api/v1/auth/refresh", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+function linkParameters() {
+  return new URLSearchParams(location.hash.slice(1) || location.search);
+}
 async function api<T>(
   path: string,
   method = "GET",
@@ -79,17 +95,7 @@ async function api<T>(
   };
   let response = await fetch("/api/v1" + path, init);
   if (response.status === 401 && refresh && !path.startsWith("/auth/")) {
-    refreshing ??= fetch("/api/v1/auth/refresh", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    })
-      .then((r) => r.ok)
-      .catch(() => false)
-      .finally(() => {
-        refreshing = null;
-      });
-    if (await refreshing) response = await fetch("/api/v1" + path, init);
+    if (await refreshSession()) response = await fetch("/api/v1" + path, init);
   }
   if (!response.ok) {
     const info = await response.json().catch(() => ({}));
@@ -143,7 +149,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 function Auth({ onLogin }: { onLogin: () => void }) {
-  const parameters = new URLSearchParams(location.search);
+  const parameters = linkParameters();
   const [mode, setMode] = useState(
     parameters.has("verify")
       ? "verify"
@@ -195,6 +201,10 @@ function Auth({ onLogin }: { onLogin: () => void }) {
         setMessage("Email verified. Sign in to continue.");
         setMode("login");
       }
+      if (mode === "resend") {
+        await api("/auth/resend", "POST", data, false);
+        setMessage("If eligible, check your inbox.");
+      }
       if (mode === "forgot") {
         await api("/auth/password/forgot", "POST", data, false);
         setMessage("If eligible, check your inbox.");
@@ -229,6 +239,7 @@ function Auth({ onLogin }: { onLogin: () => void }) {
               register: "Create an account",
               verify: "Verify your email",
               forgot: "Recover password",
+              resend: "Resend verification",
               reset: "Reset password",
             }[mode]
           }
@@ -236,7 +247,7 @@ function Auth({ onLogin }: { onLogin: () => void }) {
         <p>Connect your applications and inspect server logs securely.</p>
         <form onSubmit={submit} className="form-grid">
           {mode === "register" && <Field name="name" label="Full name" />}
-          {["login", "register", "forgot"].includes(mode) && (
+          {["login", "register", "forgot", "resend"].includes(mode) && (
             <Field name="email" label="Email" type="email" />
           )}
           {["login", "register", "reset"].includes(mode) && (
@@ -697,33 +708,146 @@ function Sessions({ project }: { project: Project }) {
     </>
   );
 }
+type Policy = {
+  enabled?: boolean;
+  useDefaults?: boolean;
+  keys?: string[];
+  literals?: string[];
+};
+type ProjectSettings = Project & { daily_limit: number; redaction: Policy };
+function PolicyFields({
+  policy,
+  organization = false,
+}: {
+  policy: Policy;
+  organization?: boolean;
+}) {
+  return (
+    <>
+      <label>
+        {organization ? "Enforce organization redaction" : "Redaction"}
+        <select
+          name="redaction"
+          defaultValue={String(
+            organization ? policy.enabled === true : policy.enabled !== false,
+          )}
+        >
+          <option value="true">Enabled</option>
+          <option value="false">
+            {organization
+              ? "Do not enforce"
+              : "Disabled (organization rules may still apply)"}
+          </option>
+        </select>
+      </label>
+      <label>
+        Default sensitive fields
+        <select
+          name="defaults"
+          defaultValue={String(policy.useDefaults !== false)}
+        >
+          <option value="true">Include defaults</option>
+          <option value="false">Custom fields only</option>
+        </select>
+      </label>
+      <Field
+        label="Additional sensitive fields (comma separated)"
+        name="keys"
+        required={false}
+        defaultValue={policy.keys?.join(", ")}
+      />
+      <label>
+        Exact literal replacements (one per line)
+        <textarea
+          name="literals"
+          rows={3}
+          defaultValue={policy.literals?.join("\n")}
+        />
+      </label>
+    </>
+  );
+}
 function SettingsView({ org, project }: { org: Org; project: Project }) {
   const query = useQuery({
     queryKey: ["members", org.id],
     queryFn: () => api<Member[]>("/organizations/" + org.id + "/members"),
   });
-  const [error, setError] = useState<unknown>(null);
-  const [message, setMessage] = useState("");
+  const settings = useQuery({
+    queryKey: ["project-settings", project.id],
+    queryFn: () => api<ProjectSettings>("/projects/" + project.id),
+  });
+  const organization = useQuery({
+    queryKey: ["org-policy", org.id],
+    queryFn: () =>
+      api<{ redaction: Policy }>("/organizations/" + org.id + "/redaction"),
+  });
+  const audit = useQuery({
+    queryKey: ["audit", org.id],
+    queryFn: () =>
+      api<
+        {
+          id: string;
+          action: string;
+          target_id: string | null;
+          created_at: string;
+        }[]
+      >("/organizations/" + org.id + "/audit"),
+  });
+  const [error, setError] = useState<unknown>(null),
+    [message, setMessage] = useState("");
+  const update = async (
+    path: string,
+    method: string,
+    data: unknown,
+    text: string,
+  ) => {
+    setError(null);
+    try {
+      await api(path, method, data);
+      setMessage(text);
+      void query.refetch();
+      void audit.refetch();
+    } catch (e) {
+      setError(e);
+    }
+  };
   async function run(event: FormEvent<HTMLFormElement>, action: string) {
     const data = formValues(event);
     setError(null);
+    const redaction = {
+      enabled: data.redaction === "true",
+      useDefaults: data.defaults === "true",
+      keys: String(data.keys ?? "")
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean),
+      literals: String(data.literals ?? "")
+        .split("\n")
+        .map((v) => v.trim())
+        .filter(Boolean),
+    };
     try {
       if (action === "invite") {
         await api("/organizations/" + org.id + "/invitations", "POST", data);
         setMessage("Invitation sent.");
+      } else if (action === "org-policy") {
+        await api(
+          "/organizations/" + org.id + "/redaction",
+          "PATCH",
+          redaction,
+        );
+        setMessage("Organization policy saved.");
+        void organization.refetch();
       } else {
         await api("/projects/" + project.id, "PATCH", {
           retentionDays: Number(data.retention),
-          redaction: {
-            enabled: data.redaction === "true",
-            keys: String(data.keys ?? "")
-              .split(",")
-              .map((v) => v.trim())
-              .filter(Boolean),
-          },
+          dailyLimit: Number(data.limit),
+          redaction,
         });
         setMessage("Project policy saved.");
+        void settings.refetch();
       }
+      void audit.refetch();
     } catch (e) {
       setError(e);
     }
@@ -731,32 +855,50 @@ function SettingsView({ org, project }: { org: Org; project: Project }) {
   return (
     <>
       <h1>Project settings</h1>
-      <ErrorText error={error ?? query.error} />
+      <ErrorText
+        error={
+          error ??
+          query.error ??
+          settings.error ??
+          organization.error ??
+          audit.error
+        }
+      />
       {message && <p className="success">{message}</p>}
       <Panel title="Retention and redaction">
-        <form className="form-grid" onSubmit={(e) => void run(e, "policy")}>
-          <Field
-            label="Retention days (1–90)"
-            name="retention"
-            type="number"
-            defaultValue={project.retention_days}
-          />
-          <label>
-            Redaction
-            <select name="redaction">
-              <option value="true">Enabled</option>
-              <option value="false">
-                Disabled (organization policy may enforce)
-              </option>
-            </select>
-          </label>
-          <Field
-            label="Additional sensitive field names (comma separated)"
-            name="keys"
-            required={false}
-          />
-          <button className="primary">Save project settings</button>
-        </form>
+        {settings.data && (
+          <form className="form-grid" onSubmit={(e) => void run(e, "policy")}>
+            <Field
+              label="Retention days (1–90)"
+              name="retention"
+              type="number"
+              defaultValue={settings.data.retention_days}
+            />
+            <Field
+              label="Daily event quota"
+              name="limit"
+              type="number"
+              defaultValue={settings.data.daily_limit}
+            />
+            <PolicyFields policy={settings.data.redaction} />
+            <button className="primary">Save project settings</button>
+          </form>
+        )}
+      </Panel>
+      <Panel title="Organization-wide redaction">
+        {organization.data && (
+          <form
+            className="form-grid"
+            onSubmit={(e) => void run(e, "org-policy")}
+          >
+            <PolicyFields policy={organization.data.redaction} organization />
+            <button className="primary">Save organization policy</button>
+          </form>
+        )}
+        <p>
+          Enforced rules apply before server storage. Configure SDK redaction
+          independently to protect logs before upload.
+        </p>
       </Panel>
       <Panel title="Organization members">
         <form onSubmit={(e) => void run(e, "invite")} className="form-grid">
@@ -778,38 +920,124 @@ function SettingsView({ org, project }: { org: Org; project: Project }) {
               <p>{m.email}</p>
             </div>
             <span>{m.role}</span>
-            {["developer", "viewer"].includes(m.role) && (
-              <div className="actions">
+            <div className="actions">
+              {["developer", "viewer"].includes(m.role) && (
+                <>
+                  <button
+                    onClick={() =>
+                      void update(
+                        "/projects/" + project.id + "/members/" + m.id,
+                        "PUT",
+                        { role: m.role },
+                        "Project permission granted.",
+                      )
+                    }
+                  >
+                    Grant project access
+                  </button>
+                  <button
+                    onClick={() =>
+                      void update(
+                        "/projects/" + project.id + "/members/" + m.id,
+                        "DELETE",
+                        undefined,
+                        "Project permission removed.",
+                      )
+                    }
+                  >
+                    Remove access
+                  </button>
+                </>
+              )}
+              {m.role !== "owner" &&
+                (org.role === "owner" || m.role !== "admin") && (
+                  <>
+                    <select
+                      aria-label={"Change role for " + m.name}
+                      value={m.role}
+                      onChange={(e) =>
+                        void update(
+                          "/organizations/" + org.id + "/members/" + m.id,
+                          "PATCH",
+                          { role: e.target.value },
+                          "Role updated.",
+                        )
+                      }
+                    >
+                      <option>developer</option>
+                      <option>viewer</option>
+                      {org.role === "owner" && <option>admin</option>}
+                    </select>
+                    <button
+                      onClick={() => {
+                        if (
+                          confirm("Remove this member from the organization?")
+                        )
+                          void update(
+                            "/organizations/" + org.id + "/members/" + m.id,
+                            "DELETE",
+                            undefined,
+                            "Member removed.",
+                          );
+                      }}
+                    >
+                      Remove member
+                    </button>
+                  </>
+                )}
+              {org.role === "owner" && m.role !== "owner" && (
                 <button
-                  onClick={() =>
-                    void api(
-                      "/projects/" + project.id + "/members/" + m.id,
-                      "PUT",
-                      { role: m.role },
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Transfer organization ownership to " + m.name + "?",
+                      )
                     )
-                      .then(() => setMessage("Project permission granted."))
-                      .catch(setError)
-                  }
+                      void api(
+                        "/organizations/" + org.id + "/transfer",
+                        "POST",
+                        { userId: m.id },
+                      )
+                        .then(() => location.reload())
+                        .catch(setError);
+                  }}
                 >
-                  Grant project access
+                  Transfer ownership
                 </button>
-                <button
-                  onClick={() =>
-                    void api(
-                      "/projects/" + project.id + "/members/" + m.id,
-                      "DELETE",
-                    )
-                      .then(() => setMessage("Project permission removed."))
-                      .catch(setError)
-                  }
-                >
-                  Remove access
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         ))}
       </Panel>
+      <Panel title="Audit activity">
+        {audit.data?.map((record) => (
+          <div className="list-row" key={record.id}>
+            <strong>{record.action}</strong>
+            <span>{new Date(record.created_at).toLocaleString()}</span>
+          </div>
+        ))}
+        {audit.data?.length === 0 && <p>No activity yet.</p>}
+      </Panel>
+      {org.role === "owner" && (
+        <Panel title="Organization removal">
+          <p>
+            Deleting an additional organization permanently removes its projects
+            and logs. Personal workspaces cannot be deleted.
+          </p>
+          <button
+            onClick={() => {
+              if (
+                confirm("Permanently delete " + org.name + " and its projects?")
+              )
+                void api("/organizations/" + org.id, "DELETE")
+                  .then(() => location.reload())
+                  .catch(setError);
+            }}
+          >
+            Delete organization
+          </button>
+        </Panel>
+      )}
     </>
   );
 }
@@ -842,9 +1070,7 @@ export function Workspace({
   const project =
     projects.data?.find((p) => p.id === projectId) ?? projects.data?.[0];
   const admin = project && ["owner", "admin"].includes(project.role);
-  const [invite] = useState(() =>
-    new URLSearchParams(location.search).get("invite"),
-  );
+  const [invite] = useState(() => linkParameters().get("invite"));
   async function create(event: FormEvent<HTMLFormElement>) {
     const data = formValues(event);
     try {
@@ -945,6 +1171,17 @@ export function Workspace({
         <div className="aside-footer">
           <Users size={16} /> {user.name}
           <p>{user.email}</p>
+          <button
+            onClick={() =>
+              void api<{ url: string }>("/auth/github/start", "POST", {
+                mode: "link",
+              })
+                .then((r) => location.assign(r.url))
+                .catch(setError)
+            }
+          >
+            Link GitHub account
+          </button>
           <button
             onClick={() =>
               void api("/auth/logout", "POST", {})
@@ -1064,7 +1301,7 @@ export function AuthenticatedApp({ fallback }: { fallback: ReactNode }) {
       .then(setUser)
       .catch(async () => {
         try {
-          await api("/auth/refresh", "POST", {}, false);
+          if (!(await refreshSession())) throw new Error("Sign in required");
           setUser(await api<User>("/auth/me", "GET", undefined, false));
         } catch {
           setUser(null);

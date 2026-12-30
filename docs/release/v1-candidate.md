@@ -25,3 +25,5 @@ Use the README bootstrap sequence. Set a stable random JWT_SIGNING_KEY (at least
 ## Status
 
 Repository implementation and automated tests are not equivalent to actual production or live traffic verification. Hosting selection, staging access, SMTP/GitHub credentials, real load measurement, namespace availability and publication remain operator/release gates.
+
+The release preflight script builds and packs the three private SDK packages without publishing them: `bash scripts/release-preflight.sh`. Verification links use URL fragments so tokens are not sent to reverse-proxy access logs.

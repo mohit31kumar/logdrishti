@@ -4,6 +4,7 @@ import {
   createDatabase,
   createMigrator,
   defineFoundationModel,
+  maintainDatabase,
 } from "../../packages/database/dist/index.js";
 import { createRedis, closeRedis } from "../../packages/redis/dist/index.js";
 
@@ -134,7 +135,9 @@ it("verifies accounts, isolates tenants, and durably acknowledges scoped ingesti
     expect(
       (await call("/auth/login", "POST", { email, password })).status,
     ).toBe(401);
-    const verify = new URL(mail.get(email)!).searchParams.get("verify");
+    const verify = new URLSearchParams(
+      new URL(mail.get(email)!).hash.slice(1),
+    ).get("verify");
     expect((await call("/auth/verify", "POST", { token: verify })).status).toBe(
       200,
     );
@@ -164,7 +167,11 @@ it("verifies accounts, isolates tenants, and durably acknowledges scoped ingesti
     await call(
       "/auth/verify",
       "POST",
-      { token: new URL(mail.get(second)!).searchParams.get("verify") },
+      {
+        token: new URLSearchParams(
+          new URL(mail.get(second)!).hash.slice(1),
+        ).get("verify"),
+      },
       {},
       other,
     );
@@ -212,6 +219,193 @@ it("verifies accounts, isolates tenants, and durably acknowledges scoped ingesti
     expect(
       (await call("/projects/" + project + "/keys")).data[0],
     ).not.toHaveProperty("hash");
+    // Viewer sees only explicitly assigned projects and may not export.
+    const otherUser = (await call("/auth/me", "GET", undefined, {}, other)).data
+      .id;
+    expect(
+      (
+        await call("/organizations/" + org + "/invitations", "POST", {
+          email: second,
+          role: "viewer",
+        })
+      ).status,
+    ).toBe(201);
+    const invitation = new URLSearchParams(
+      new URL(mail.get(second)!).hash.slice(1),
+    ).get("invite");
+    expect(
+      (
+        await call(
+          "/invitations/accept",
+          "POST",
+          { token: invitation },
+          {},
+          other,
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await call(
+          "/projects/" + project + "/logs",
+          "GET",
+          undefined,
+          {},
+          other,
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await call("/projects/" + project + "/members/" + otherUser, "PUT", {
+          role: "viewer",
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await call(
+          "/projects/" + project + "/logs",
+          "GET",
+          undefined,
+          {},
+          other,
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await call(
+          "/projects/" + project + "/logs/export",
+          "GET",
+          undefined,
+          {},
+          other,
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          "/projects/" + project + "/keys",
+          "GET",
+          undefined,
+          {},
+          other,
+        )
+      ).status,
+    ).toBe(404);
+    // A second API instance receives the durable replay even when producer and consumer differ.
+    const db2 = createDatabase({ url: process.env.TEST_DATABASE_URL! });
+    const redis2 = createRedis(process.env.TEST_REDIS_URL!);
+    await redis2.connect();
+    const shutdown = new AbortController();
+    const secondSecurity = createSecurity({
+      db: db2,
+      redis: redis2,
+      env,
+      origin,
+      signingKey: "test-only-signing-key-with-at-least-32-bytes",
+      mail: async () => {},
+      shutdownSignal: shutdown.signal,
+    });
+    const replica = createApp({
+      security: secondSecurity,
+      databaseReady: async () => true,
+      redisReady: async () => true,
+    }).listen(0, "127.0.0.1");
+    await new Promise<void>((resolve) => replica.once("listening", resolve));
+    try {
+      const replicaAddress = replica.address();
+      if (!replicaAddress || typeof replicaAddress === "string")
+        throw new Error("Missing replica address");
+      const replicaBase = "http://127.0.0.1:" + replicaAddress.port + "/api/v1";
+      const batch = Array.from({ length: 10 }, (_, i) => ({
+        ...event,
+        eventId: randomUUID(),
+        sequence: i + 2,
+        message: "parallel event " + i,
+      }));
+      const results = await Promise.all(
+        batch.map((log, i) =>
+          i % 2 === 0
+            ? ingest([log])
+            : fetch(replicaBase + "/ingest/logs", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + key.key,
+                },
+                body: JSON.stringify({ logs: [log] }),
+              }).then(async (r) => ({
+                status: r.status,
+                data: await r.json(),
+              })),
+        ),
+      );
+      expect(results.every((r) => r.status === 200)).toBe(true);
+      const abort = new AbortController();
+      const timeout = setTimeout(() => abort.abort(), 7000);
+      try {
+        const response = await fetch(
+          replicaBase +
+            "/projects/" +
+            project +
+            "/stream?after=" +
+            history[0].cursor,
+          {
+            headers: {
+              cookie: [...cookies].map(([k, v]) => k + "=" + v).join("; "),
+            },
+            signal: abort.signal,
+          },
+        );
+        expect(response.status).toBe(200);
+        const reader = response.body!.getReader();
+        const decoder = new TextDecoder();
+        let pending = "";
+        const ids: string[] = [];
+        while (ids.length < 10) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          pending += decoder.decode(chunk.value, { stream: true });
+          let split = pending.indexOf("\n\n");
+          while (split >= 0) {
+            const part = pending.slice(0, split);
+            pending = pending.slice(split + 2);
+            const line = part.split("\n").find((l) => l.startsWith("id: "));
+            if (line) ids.push(line.slice(4));
+            split = pending.indexOf("\n\n");
+          }
+        }
+        expect(ids).toEqual(
+          Array.from({ length: 10 }, (_, i) =>
+            String(BigInt(history[0].cursor) + BigInt(i + 1)),
+          ),
+        );
+        await reader.cancel();
+      } finally {
+        clearTimeout(timeout);
+        abort.abort();
+      }
+    } finally {
+      shutdown.abort();
+      await new Promise<void>((resolve) => replica.close(() => resolve()));
+      await closeRedis(redis2);
+      await db2.close();
+    }
+    // Late duplicate acknowledgement survives retention cleanup without restoring content.
+    await db.query(
+      "UPDATE log_events SET received_at=now()-interval '8 days' WHERE project_id=$1",
+      { bind: [project] },
+    );
+    expect((await call("/projects/" + project + "/logs")).data).toHaveLength(0);
+    await maintainDatabase(db);
+    expect((await ingest([event])).data).toEqual({
+      acknowledgedEventIds: [event.eventId],
+    });
+    expect((await call("/projects/" + project + "/logs")).data).toHaveLength(0);
+
     expect(
       (await call("/projects/" + project + "/keys/" + key.id, "DELETE")).status,
     ).toBe(204);
@@ -225,4 +419,4 @@ it("verifies accounts, isolates tenants, and durably acknowledges scoped ingesti
     await closeRedis(redis);
     await db.close();
   }
-}, 45000);
+}, 60000);

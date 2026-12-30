@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const PRODUCT_NAME = "LogDrishti";
-export const PHASE = 4;
+export const PHASE = 6;
 export { z };
 export const logLevelSchema = z.enum([
   "trace",
@@ -43,6 +43,12 @@ export const environmentSchema = z.object({
   MAX_ORGANIZATIONS: z.coerce.number().int().min(1).max(1000).default(10),
   MAX_PROJECTS: z.coerce.number().int().min(1).max(1000).default(20),
   MAX_API_KEYS: z.coerce.number().int().min(1).max(1000).default(50),
+  REGISTRATION_GLOBAL_LIMIT: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100000)
+    .default(1000),
   REGISTRATION_RATE_LIMIT: z.coerce.number().int().min(1).max(1000).default(10),
   DEFAULT_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(7),
 });
@@ -91,7 +97,7 @@ export const logEventSchema = z.object({
 });
 export type LogEvent = z.infer<typeof logEventSchema>;
 
-// Phase 02 wire contracts. The ingestion routes remain closed until auth/storage phases.
+// Versioned SDK ingestion and service signal contracts.
 export const ingestionBatchSchema = z
   .object({ logs: z.array(logEventSchema).min(1).max(100) })
   .strict();

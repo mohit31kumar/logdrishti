@@ -260,6 +260,7 @@ export function createSecurity(options: SecurityOptions): Security {
       .strict()
       .parse(req.body);
     await limit("register:" + req.ip, env.REGISTRATION_RATE_LIMIT ?? 10, 3600);
+    await limit("register-global", env.REGISTRATION_GLOBAL_LIMIT, 3600);
     if (env.REGISTRATION_MODE === "disabled")
       throw new ApiError(403, "Registration disabled");
     if (env.REGISTRATION_MODE === "invitation-only" || body.invitation) {
@@ -299,7 +300,7 @@ export function createSecurity(options: SecurityOptions): Security {
       await options.mail(
         body.email,
         "Verify your LogDrishti email",
-        origin + "/?verify=" + verification,
+        origin + "/#verify=" + verification,
       );
     res.status(202).json({
       message: "If eligible, check your email to verify your account.",
@@ -324,7 +325,7 @@ export function createSecurity(options: SecurityOptions): Security {
       await options.mail(
         address,
         "Verify your LogDrishti email",
-        origin + "/?verify=" + verification,
+        origin + "/#verify=" + verification,
       );
     }
     res.status(202).json({ message: "If eligible, check your email." });
@@ -377,7 +378,7 @@ export function createSecurity(options: SecurityOptions): Security {
       await options.mail(
         address,
         "Reset your LogDrishti password",
-        origin + "/?reset=" + secret,
+        origin + "/#reset=" + secret,
       );
     }
     res.status(202).json({ message: "If eligible, check your email." });
@@ -765,7 +766,7 @@ export function createSecurity(options: SecurityOptions): Security {
     await options.mail(
       body.email,
       "LogDrishti invitation",
-      origin + "/?invite=" + secret,
+      origin + "/#invite=" + secret,
     );
     res.status(201).json({ id: invite });
   });
