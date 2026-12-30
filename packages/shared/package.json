@@ -7,7 +7,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --config ../../vitest.unit.config.ts --passWithNoTests"
   },
   "dependencies": {
     "zod": "^4.1.12"

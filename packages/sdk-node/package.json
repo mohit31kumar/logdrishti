@@ -7,7 +7,7 @@
     "build": "tsup src/index.ts src/register.ts --format esm,cjs --dts --clean --target node22",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run --config ../../vitest.unit.config.ts"
   },
   "devDependencies": {
     "tsup": "^8.5.0"

@@ -14,7 +14,8 @@
     },
     "test": {
       "dependsOn": ["build", "^build"],
-      "outputs": []
+      "outputs": [],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.unit.config.ts"]
     },
     "dev": {
       "cache": false,

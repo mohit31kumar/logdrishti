@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --config ../../vitest.unit.config.ts --passWithNoTests",
     "dev": "vite",
     "preview": "vite preview"
   },
