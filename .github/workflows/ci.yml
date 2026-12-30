@@ -1,0 +1,43 @@
+name: Phase 01 CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: node examples/node-esm/index.mjs && node examples/node-commonjs/index.cjs
+      - name: Start native PostgreSQL and Redis
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql redis-server
+          sudo systemctl start postgresql redis-server
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE logdrishti_ci LOGIN PASSWORD 'ci-only';"
+          sudo -u postgres createdb -O logdrishti_ci logdrishti_ci
+          pg_isready
+          redis-cli ping
+      - name: Real database and Redis integration
+        run: pnpm test:integration
+        env:
+          TEST_DATABASE_URL: postgresql://logdrishti_ci:ci-only@127.0.0.1:5432/logdrishti_ci
+          TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

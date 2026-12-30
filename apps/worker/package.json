@@ -1,0 +1,25 @@
+{
+  "name": "@logdrishti/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "start": "node --env-file-if-exists=../../.env dist/index.js"
+  },
+  "dependencies": {
+    "@logdrishti/shared": "workspace:*",
+    "@logdrishti/database": "workspace:*",
+    "@logdrishti/redis": "workspace:*",
+    "bullmq": "^5.61.0",
+    "pino": "^9.9.0",
+    "nodemailer": "^7.0.10"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.6"
+  }
+}
