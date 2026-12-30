@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const PRODUCT_NAME = "LogDrishti";
-export const PHASE = 6;
+export const PHASE = 7;
 export { z };
 export const logLevelSchema = z.enum([
   "trace",

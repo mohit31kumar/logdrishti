@@ -7,3 +7,10 @@ allowBuilds:
   esbuild: true
   sharp: false
   msgpackr-extract: false
+
+# Scoped security fixes; CI exercises Sequelize migrations and worker jobs.
+overrides:
+  "semver@>=7.0.0 <7.8.6": 7.8.6
+  "sequelize>uuid": 11.1.1
+  "esbuild@>=0.27.3 <0.28.1": 0.28.2
+  "vitest>vite": 7.3.8

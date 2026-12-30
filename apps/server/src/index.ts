@@ -36,12 +36,27 @@ if (
   Boolean(process.env.GITHUB_CLIENT_SECRET)
 )
   throw new Error("Configure both GitHub OAuth credentials");
+const smtpPort = Number(process.env.SMTP_PORT ?? 587);
+if (
+  process.env.SMTP_HOST &&
+  (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535)
+)
+  throw new Error("SMTP_PORT must be a valid TCP port");
+if (Boolean(process.env.SMTP_USER) !== Boolean(process.env.SMTP_PASSWORD))
+  throw new Error(
+    "Configure both SMTP credentials, or neither for unauthenticated SMTP",
+  );
 const smtp = process.env.SMTP_HOST
   ? nodemailer.createTransport({
       host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT ?? 587),
-      secure: process.env.SMTP_PORT === "465",
-      requireTLS: process.env.SMTP_PORT !== "465",
+      port: smtpPort,
+      secure: smtpPort === 465,
+      requireTLS: smtpPort !== 465,
+      disableFileAccess: true,
+      disableUrlAccess: true,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000,
       auth: process.env.SMTP_USER
         ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD }
         : undefined,
@@ -63,7 +78,14 @@ const security = createSecurity({
       : undefined,
   async mail(to, subject, text) {
     if (!smtp) throw new Error("SMTP not configured");
-    await smtp.sendMail({ from: process.env.SMTP_FROM, to, subject, text });
+    await smtp.sendMail({
+      from: process.env.SMTP_FROM,
+      to: { address: to, name: "" },
+      subject,
+      text,
+      disableFileAccess: true,
+      disableUrlAccess: true,
+    });
   },
 });
 const app = createApp({

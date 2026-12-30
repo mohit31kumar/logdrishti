@@ -81,3 +81,24 @@ performance require separate operator approval and verification.
 Run `bash scripts/release-preflight.sh` to verify private tarballs without
 publishing. Official npm names, namespace ownership, public package versions,
 GitHub release, external deployments and SaaS are not authorized by this pilot.
+
+### Local integration with a non-production application copy
+
+If you want to try the Node SDK without a registry release, build and pack the
+private SDK from this checkout:
+
+```bash
+pnpm build
+mkdir -p /tmp/logdrishti-local-packs
+pnpm --filter @logdrishti/node pack --pack-destination /tmp/logdrishti-local-packs
+```
+
+From a **non-production** B2B application checkout, install the generated
+`logdrishti-node-*.tgz` using its exact filename (e.g. `pnpm add
+/tmp/logdrishti-local-packs/logdrishti-node-0.2.0.tgz`). Run the normal local
+LogDrishti stack as described in the root README; the automated pilot itself
+shuts down when finished. Configure real local mail delivery or a local SMTP
+sandbox for manual account verification. Create an ingestion key from your
+dashboard and set its exact scope through application environment variables.
+Do not commit credentials, and keep all testing on synthetic or authorized
+non-production data.

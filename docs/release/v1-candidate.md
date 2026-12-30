@@ -27,3 +27,34 @@ Use the README bootstrap sequence. Set a stable random JWT_SIGNING_KEY (at least
 Repository implementation and automated tests are not equivalent to actual production or live traffic verification. Hosting selection, staging access, SMTP/GitHub credentials, real load measurement, namespace availability and publication remain operator/release gates.
 
 The release preflight script builds and packs the three private SDK packages without publishing them: `bash scripts/release-preflight.sh`. Verification links use URL fragments so tokens are not sent to reverse-proxy access logs.
+
+### Phase 07 local pilot result
+
+The first expanded acceptance pilot passed in
+[GitHub Actions run 52780835534](https://github.com/mohit31kumar/logdrishti/actions/runs/52780835534).
+It used disposable native PostgreSQL and Redis services, real Chromium and an
+actual Node child process and BullMQ worker. The 100-event synthetic burst
+persisted in 131 ms on that CI runner; this is a smoke measurement, not a
+production throughput claim. See [local pilot instructions](local-pilot.md).
+Live SMTP, live GitHub OAuth, real B2B traffic and external staging are still
+unverified. No hosting resources or public registry releases were created.
+
+The enhanced release preflight extracts the private packed SDKs into a
+temporary consumer's node_modules directory and checks package metadata,
+license, exports, dependency version alignment and ESM/CommonJS runtime imports
+and TypeScript compilation. No registry install, credentials, private-flag
+changes, version bump or publication are necessary for these checks.
+
+### Dependency hardening before release
+
+During the pilot the registry audit found high-severity Nodemailer and
+critical development-only Tinypool advisories, plus moderate transitive and
+low-severity build tooling advisories. The candidate updates Nodemailer to
+11.4.1, BullMQ to a patched 6.9.3 (no minimum-release-age exception), Vitest to
+4.1.12, and uses scoped patched semver, UUID and esbuild dependency overrides.
+The repeat registry audit reported zero vulnerabilities across the resolved
+runtime and development graph at the time of the check. This is a snapshot,
+not a guarantee of future security; CI now runs the high/critical audit gate.
+The new BullMQ major version must be validated with existing queues before
+any deployment that would reuse a persistent Redis database; the pilot uses
+a separate disposable Redis service.
