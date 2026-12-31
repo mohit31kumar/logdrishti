@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import { BrandLogo } from "./brand";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   Activity,
-  Eye,
   Terminal,
   KeyRound,
   Users,
@@ -237,9 +237,7 @@ function Auth({ onLogin }: { onLogin: () => void }) {
   return (
     <div className="auth-screen">
       <div className="auth-panel">
-        <div className="brand">
-          <Eye size={25} /> LogDrishti
-        </div>
+        <BrandLogo dark />
         <h1>
           {
             {
@@ -1133,10 +1131,7 @@ export function Workspace({
   return (
     <div className={dark ? "shell dark-theme" : "shell"}>
       <aside className="workspace-aside">
-        <div className="brand">
-          <Eye size={25} />
-          <span>LogDrishti</span>
-        </div>
+        <BrandLogo dark={dark} />
         <div className="workspace-select">
           <label>
             Organization
