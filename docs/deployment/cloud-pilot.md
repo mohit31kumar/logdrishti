@@ -1,29 +1,32 @@
-# Phase 09 — free cloud pilot (preflight)
+# Phase 09 — free cloud pilot
 
-This is a **non-production, synthetic-data** pilot, not a production deployment.
-The native VPS setup remains supported. No Docker, paid plans, SDK publication,
-or production B2B credentials are authorized by this phase.
+This is a **personal, non-commercial, synthetic-data** pilot. Unlike production
+hosting, the free API can sleep; do not use it to monitor the real workplace B2B
+application. Native VPS deployment, independent workers and SMTP remain supported.
+No Docker, paid plans, SDK publication or production credentials are authorized.
 
-## Approved providers and limits
+## Provider inventory and constraints
 
-- Render free native Node web service, Singapore region, for the API.
-- Render free Key Value, same workspace and region, with `noeviction`, no
-  external IP allowlist and no disk persistence. Redis may lose its entire
-  state on restarts. PostgreSQL remains the source of truth for acknowledged
-  events; worker scheduling and SSE replay must be tested after a cache reset.
-- Neon Free PostgreSQL; select a nearby available region. Use a dedicated
-  pilot database, not another application's database.
-- Vercel Hobby dashboard for a personal/non-commercial open-source demo only.
-  Review the hosting plan before any workplace/commercial use.
-- Default provider domains and automatic deployment **after a successful CI
-  run**, not on an unverified commit.
+- Render: existing free `logdrishti-redis` Key Value in Singapore, private access,
+  noeviction, no disk persistence. Do not provision a second Redis or open public
+  access. Free Key Value restarts can discard all state.
+- Render: one free native Node web service for the API **and** maintenance worker,
+  in Singapore. A separate worker is not a free service. Startup runs Umzug
+  migrations before starting both children. An unexpected child exit stops both;
+  the worker re-creates its scheduler if free Redis loses it.
+- Neon Free: dedicated PostgreSQL pilot database, nearby available region.
+- Vercel Hobby: single static dashboard, default domain, personal/demo use only.
+- Gmail API with OAuth over HTTPS: Render free services block SMTP ports 25, 465
+  and 587. Native installations retain SMTP as the default.
+- GitHub Actions: Render after CI checks pass; dashboard CLI deployment only
+  following the full CI verification job.
 
-Render free web services can sleep; neither SSE nor maintenance is guaranteed
-while sleeping. An independent Render worker is not a free compute option.
-Render also blocks SMTP ports 25, 465, and 587 on free web services. The
-existing Gmail SMTP transport cannot work there, and replacing it with an HTTP
-mail transport or co-locating the worker requires approval before provisioning
-the remaining services.
+A sleeping service cannot guarantee live logs or timely maintenance. Redis rate
+limits, revocation/event coordination and job state can be lost on restart; the
+database is the source of truth for durable log acknowledgements. Test recovery
+before considering any wider use. Lower quotas and an optional 20-send limit per
+24-hour Redis window reduce demo abuse but are not hard provider billing limits.
+Do not enable paid features or add payment instruments.
 
 Provider references: [Render free](https://render.com/docs/free),
 [compute plans](https://render.com/docs/compute-plans),
@@ -32,89 +35,76 @@ Provider references: [Render free](https://render.com/docs/free),
 [Neon connection pooling](https://neon.com/docs/connect/connection-pooling),
 [Vercel terms](https://vercel.com/legal/terms).
 
-## Neon credentials and verified TLS (implemented)
+## Operator setup — secrets stay in provider dashboards
 
-Create a dedicated Free project and database in [Neon Console](https://console.neon.tech/).
-On **Connect**, copy the pooled connection URL for API and worker, and the
-direct (pooling off) URL for Umzug. Configure in the host's environment,
-never Git or dashboard build variables:
+1. Create a dedicated Free project in [Neon Console](https://console.neon.tech/).
+   In **Connect**, copy the pooled connection URL and direct (pooling off) URL.
+2. Create an empty Vercel project in the personal Hobby workspace, named
+   `logdrishti-dashboard`, with the root at the repository root, Node 24.x, and
+   no Git-triggered deployment. Record the exact assigned HTTPS dashboard domain
+   and project/organization IDs. Do not enable automatic Git deployments.
+3. Create a personal dedicated Gmail sender. In [Google Cloud Console](https://console.cloud.google.com/),
+   enable Gmail API, configure OAuth consent and credentials, and authorize only
+   `https://www.googleapis.com/auth/gmail.send` with offline access. Use the
+   mailbox owner's own consent flow. An external OAuth app in Testing status
+   normally has refresh tokens that expire in seven days; reauthorize or choose
+   an appropriate consent configuration before relying on longer delivery.
+   See [Google OAuth](https://developers.google.com/identity/protocols/oauth2)
+   and [Gmail send](https://developers.google.com/workspace/gmail/api/guides/sending).
+4. Connect GitHub to Render under account settings if necessary. Review the
+   `render.yaml` Blueprint for one free web service, using the existing Key Value
+   internal URL, and supply the required variables directly in Render:
 
-| Name                   | Value                                 |
-| ---------------------- | ------------------------------------- |
-| DATABASE_URL           | Neon pooled PostgreSQL connection URL |
-| DATABASE_MIGRATION_URL | Neon direct PostgreSQL connection URL |
-| DATABASE_SSL           | true                                  |
-| DATABASE_POOL_MAX      | 3 (initial pilot recommendation)      |
+| Variable               | Value                                           |
+| ---------------------- | ----------------------------------------------- |
+| DATABASE_URL           | Neon pooled URL                                 |
+| DATABASE_MIGRATION_URL | Neon direct URL                                 |
+| REDIS_URL              | Existing private Render Key Value internal URL  |
+| APP_ORIGIN             | Exact dashboard HTTPS origin, no trailing slash |
+| GMAIL_FROM             | Authorized Gmail sender address                 |
+| GMAIL_CLIENT_ID        | Google OAuth client ID                          |
+| GMAIL_CLIENT_SECRET    | Google OAuth client secret                      |
+| GMAIL_REFRESH_TOKEN    | Google offline refresh token                    |
 
-The migration CLI uses DATABASE_MIGRATION_URL if present and otherwise uses
-DATABASE_URL as before. When DATABASE_SSL=true, the client enforces
-`sslmode=verify-full` and rejects invalid server certificates even if the
-connection URL specifies weaker options. Do not disable certificate validation
-or set NODE_TLS_REJECT_UNAUTHORIZED=0.
+The Blueprint generates JWT_SIGNING_KEY and fixes strict TLS, free plan and pilot
+quotas. Keep all secret values out of Git, Vite env, logs, and chat.
+DATABASE_SSL=true enforces certificate validation (verify-full); do not weaken it.
+GitHub OAuth is optional at initial startup: register an identity-only GitHub
+OAuth app with callback APP_ORIGIN + /api/v1/auth/github/callback, then set
+GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in Render together.
 
-Use only same-region private Render Key Value connectivity; the host's
-internal REDIS_URL is not a browser configuration. A free Redis instance must
-not be made publicly reachable for the application's convenience.
+## CI-gated dashboard deployments
 
-## Native build and readiness
+The repo's `vercel.json` disables Git-triggered Vercel deployments. Connect
+the project to Actions via the `cloud-pilot` GitHub environment. Restrict
+deployment to main; protect main from unreviewed pushes. Set environment secret
+VERCEL_TOKEN with least Vercel account access. Add environment variables:
 
-Repository root, Node 24.x and pnpm 11.25.0:
+- VERCEL_ORG_ID and VERCEL_PROJECT_ID (actual project IDs).
+- RENDER_API_ORIGIN (actual HTTPS *.onrender.com origin, no trailing slash).
+- VERCEL_CLI_VERSION (reviewed exact CLI version; not a floating tag).
 
-```sh
-pnpm install --frozen-lockfile
-pnpm --filter @logdrishti/server... --filter @logdrishti/worker... build
-# Run migrations in a controlled release/start step (not during a public
-# frontend build). Use the direct Neon connection.
-pnpm db:migrate
-pnpm db:status
-```
+Set repository Actions variable CLOUD_DEPLOY_ENABLED=true only after the
+backend is ready and variables are configured. Run the CI workflow on main
+with workflow_dispatch for the first dashboard release; subsequent main pushes
+trigger automatic deployment only if verify succeeds. Install, pull, build,
+and deploy prebuilt output; token is scoped to the two CLI authentication steps.
+No backend credentials belong in Vercel or GitHub's environment.
 
-Web service binds HOST=0.0.0.0 and the provider-assigned PORT. NODE_ENV=production,
-a strong JWT_SIGNING_KEY (at least 32 bytes), actual APP_ORIGIN (HTTPS, without
-trailing slash), private REDIS_URL, the above database settings, and working
-mail configuration are required. Production startup currently requires SMTP;
-do not use fabricated credentials or plaintext tokens as a workaround.
+The workflow generates the same-origin /api rewrite from the real Render
+origin, then a SPA fallback. Browser auth uses secure HttpOnly cookies and
+CSRF checks against APP_ORIGIN. The SDK targets Render directly. Verify actual
+hosted forwarding including Set-Cookie, OAuth callback, SSE buffering/timeouts
+and reconnect replay. Do not loosen cookies or CORS.
 
-Health endpoints: GET /api/v1/health/live and GET /api/v1/health/ready.
-Readiness checks PostgreSQL and Redis; verify migrated schema and working
-mail separately. Initial sizing and request/retention limits must be verified
-against the small development quotas. Do not send production logs.
+## Verification checklist
 
-## Vercel dashboard and CI gate
-
-Dashboard builds from the pnpm workspace with Node 24.x:
-`pnpm --filter @logdrishti/dashboard... build`, output
-`apps/dashboard/dist` when building from repository root. Configure framework
-Vite and the actual API origin after Render assigns it.
-
-The current dashboard uses relative /api URLs and same-site secure HttpOnly
-cookies. Keep the browser API same-origin via a tested Vercel external rewrite
-to the actual HTTPS Render origin; put the API rewrite before the SPA fallback.
-Do not loosen cookies or CORS to accommodate unrelated default domains. Test
-Set-Cookie, CSRF origin checks, OAuth callbacks, SSE latency, disconnect/replay
-and proxy timeout behavior on the actual hosted domains. The SDK can send
-directly to Render's HTTPS endpoint. Do not expose secret values to Vite.
-
-Render: use the connected GitHub repository and "After CI Checks Pass";
-a bare public-repository URL does not provide this automatic Git integration.
-Vercel: only promote the tested commit after GitHub Actions succeeds; use
-provider deployment checks if available on the selected plan, otherwise a
-CI-controlled deployment with secrets stored in a protected GitHub environment.
-Verify the gate before enabling automatic public deployment.
-
-## Remaining operator decisions and hosted checks
-
-- Approve free-pilot maintenance strategy (co-located worker may sleep with
-  the API; the separate worker remains supported for paid/native deployments).
-- Approve compatible mail delivery over HTTPS (Gmail API with OAuth or another
-  authorized transactional email API); retain SMTP for native deployment.
-- Confirm personal/non-commercial scope of the Hobby pilot.
-- Create Neon Free project, configure secret variables directly in Render;
-  do not send database passwords or OAuth refresh tokens in chat/commits.
-- Configure identity-only GitHub OAuth app callback using the actual dashboard
-  origin + /api/v1/auth/github/callback when both domains are known.
-- Deploy and verify signup/verification, auth, organization/project/key
-  creation, synthetic SDK ingestion, live SSE, revocation, retention, sleep
-  and restart recovery. Validate usage/billing and GitHub CI gating.
-- Do not publish npm packages until hosted verification has passed and package
-  publication is explicitly authorized.
+- CI lint/build/typecheck/unit/integration/E2E/local pilot/cloud supervisor/pack.
+- Render readiness GET /api/v1/health/ready, liveness GET /api/v1/health/live;
+  verify logs for both children, migrations and Neon/Redis connectivity.
+- Dashboard deep links, signup and email verification, account login, CSRF,
+  organization/project/key creation, mock SDK ingestion and live SSE.
+- Key revocation, retention, Redis restart recovery and cold start.
+- Confirm remaining free quota, no billable add-ons, and gated deployments.
+- Only release npm packages after successful hosted verification and explicit
+  npm publication approval.
