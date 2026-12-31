@@ -19,7 +19,9 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "db:migrate": "pnpm --filter @logdrishti/database db:migrate",
     "db:status": "pnpm --filter @logdrishti/database db:status",
-    "test:pilot": "node tests/pilot/run.mjs"
+    "test:pilot": "node tests/pilot/run.mjs",
+    "start:cloud": "node scripts/cloud-start.mjs",
+    "test:cloud": "node tests/pilot/cloud-start.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
