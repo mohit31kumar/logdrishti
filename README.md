@@ -4,6 +4,10 @@ See beyond your terminal. An independent, self-hostable application logging and 
 
 **Status: Public early-access SDKs — hosted synthetic pilot verified; production pilot pending.** Includes the Node SDK, authenticated ingestion, multi-tenant accounts, live dashboard, scoped keys, session monitoring, and maintenance worker. The free hosted synthetic pilot is not a production service. Do not connect production applications until the staging/security/pilot gates have been passed.
 
+## Documentation
+
+[Read the official documentation](https://mohit31kumar.github.io/logdrishti/) — start with the [local quickstart](docs/guides/quickstart.md), [platform and API reference](docs/guides/platform.md), [SDK guides](packages/sdk-node/README.md), [troubleshooting](docs/guides/troubleshooting.md), and [native VPS deployment](docs/deployment/native-vps.md).
+
 ## Requirements
 
 - Node.js 24 LTS and pnpm 11.25.0 (pinned bootstrap version)
@@ -55,4 +59,4 @@ CI runs the same pilot; no external deployment or npm publishing is required.
 
 See the [free cloud pilot preflight](docs/deployment/cloud-pilot.md) for the
 managed PostgreSQL connection settings, deployment requirements and provider
-limitations. The hosted synthetic pilot has been verified; real commercial and production operation is still pending.
+limitations. The hosted synthetic pilot has been verified; real commercial and production operation is still pending. The proposed [Phase 11 B2B pilot](docs/release/b2b-pilot.md) is paused while documentation is updated.
