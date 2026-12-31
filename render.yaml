@@ -1,0 +1,60 @@
+# Free, synthetic-data pilot. The existing private Render Key Value is reused.
+# Credentials are supplied in Render, never committed or passed to Vercel.
+services:
+  - type: web
+    name: logdrishti-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm --filter @logdrishti/server... --filter @logdrishti/worker... build
+    startCommand: node scripts/cloud-start.mjs
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: "0.0.0.0"
+      - key: DATABASE_SSL
+        value: "true"
+      - key: DATABASE_POOL_MAX
+        value: "3"
+      - key: REGISTRATION_MODE
+        value: public
+      - key: REGISTRATION_GLOBAL_LIMIT
+        value: "5"
+      - key: REGISTRATION_RATE_LIMIT
+        value: "2"
+      - key: MAX_ORGANIZATIONS
+        value: "2"
+      - key: MAX_PROJECTS
+        value: "3"
+      - key: MAX_API_KEYS
+        value: "5"
+      - key: DEFAULT_RETENTION_DAYS
+        value: "7"
+      - key: MAIL_PROVIDER
+        value: gmail-api
+      - key: MAIL_DAILY_LIMIT
+        value: "20"
+      - key: JWT_SIGNING_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_MIGRATION_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: APP_ORIGIN
+        sync: false
+      - key: GMAIL_FROM
+        sync: false
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
