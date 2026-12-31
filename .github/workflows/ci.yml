@@ -22,6 +22,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Runtime and development dependency security audit
         run: pnpm audit --audit-level high
+      - name: Verify LogDrishti brand assets
+        run: python3 scripts/brand-assets.py --check
       - run: pnpm lint
       - run: pnpm build
       - run: pnpm typecheck
