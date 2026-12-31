@@ -76,7 +76,9 @@ built ESM/CommonJS packages. Live SMTP/identity-provider credentials, real
 B2B traffic, real staging TLS/reverse-proxy setup and production-scale
 performance require separate operator approval and verification.
 
-## Release boundary
+## Release boundary (historical Phase 07)
+
+This section preserves the original pre-publication validation procedure. The SDKs have since been published; for registry-based installation see the [quickstart](../guides/quickstart.md) and [release evidence](npm.md).
 
 Run `bash scripts/release-preflight.sh` to verify private tarballs without
 publishing. Official npm names, namespace ownership, public package versions,
