@@ -1,5 +1,12 @@
 # LogDrishti
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="apps/dashboard/public/brand/log-drishti-dark.svg" />
+  <img alt="LogDrishti" src="apps/dashboard/public/brand/log-drishti.svg" width="240" />
+</picture>
+
+Brand artwork by Mohit Kumar, from [Shaitanishakti Icons](https://github.com/mohit31kumar/shaitanishakti-icons). See [brand usage terms](branding/README.md).
+
 See beyond your terminal. An independent, self-hostable application logging and monitoring platform, with a future managed cloud offering. This repository is public for development. Official V1 production operation remains a separate milestone.
 
 **Status: Public early-access SDKs — hosted synthetic pilot verified; production pilot pending.** Includes the Node SDK, authenticated ingestion, multi-tenant accounts, live dashboard, scoped keys, session monitoring, and maintenance worker. The free hosted synthetic pilot is not a production service. Do not connect production applications until the staging/security/pilot gates have been passed.
