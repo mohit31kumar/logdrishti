@@ -181,6 +181,6 @@ test("confirms reduced deployment response with a project-filtered list", async 
   assert.equal(result.url, ready.url);
   assert.equal(
     calls[1],
-    "https://api.vercel.com/v6/deployments?projectId=prj_example&target=production&limit=20&teamId=team_example",
+    "https://api.vercel.com/v7/deployments?projectId=prj_example&target=production&limit=20&teamId=team_example",
   );
 });
