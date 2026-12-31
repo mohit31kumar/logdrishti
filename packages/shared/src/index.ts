@@ -36,6 +36,8 @@ export const environmentSchema = z.object({
   HOST: z.string().default("127.0.0.1"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: urlFor(["postgres:", "postgresql:"]),
+  // Optional direct (non-pooled) database connection for migration commands.
+  DATABASE_MIGRATION_URL: urlFor(["postgres:", "postgresql:"]).optional(),
   DATABASE_SSL: booleanString,
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   REDIS_URL: urlFor(["redis:", "rediss:"]),
