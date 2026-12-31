@@ -54,8 +54,9 @@ After all three packages are successfully published and verified from npm,
 revoke the temporary first-release granular token and delete the obsolete
 `NPM_STAGE_TOKEN` secret from the GitHub `npm-release` environment. Avoid
 unrelated tokens or secrets. The new workflow no longer reads that secret or
-any persistent npm credential. Account-side cleanup remains pending until the
-maintainer completes npm token revocation and GitHub reauthentication; successful
+any persistent npm credential. On 31 December 2026, the GitHub `npm-release` environment was verified to
+contain no secrets, with only the protected `main` branch allowed. Revocation
+of the original granular token in the npm account remains a maintainer action;
 publication does not require this legacy credential.
 
 ## Version management
