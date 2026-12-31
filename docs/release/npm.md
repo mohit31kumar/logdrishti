@@ -54,10 +54,17 @@ After all three packages are successfully published and verified from npm,
 revoke the temporary first-release granular token and delete the obsolete
 `NPM_STAGE_TOKEN` secret from the GitHub `npm-release` environment. Avoid
 unrelated tokens or secrets. The new workflow no longer reads that secret or
-any persistent npm credential. On 31 December 2026, the GitHub `npm-release` environment was verified to
-contain no secrets, with only the protected `main` branch allowed. Revocation
-of the original granular token in the npm account remains a maintainer action;
-publication does not require this legacy credential.
+any persistent npm credential.
+
+### Final credential cleanup record — 31 December 2026
+
+- GitHub `npm-release` environment: verified to contain no secrets; protected `main` is the only allowed deployment branch.
+- Obsolete `NPM_STAGE_TOKEN` GitHub secret: removed.
+- Original npm granular staging token: revoked, as confirmed by the maintainer on 31 December 2026 (not independently inspected in the npm account).
+- [Post-removal OIDC verification run #8](https://github.com/mohit31kumar/logdrishti/actions/runs/53013501130): successful exchanges for all three packages; staging not attempted.
+- [Post-release main CI](https://github.com/mohit31kumar/logdrishti/actions/runs/53013711831): verification and dashboard deployment succeeded.
+
+**Status: Phase 10.1 credential cleanup complete.** Future releases use trusted publishing with stage-only OIDC permissions and manual npm 2FA approval. No legacy token is needed; unrelated credentials remain untouched.
 
 ## Version management
 
