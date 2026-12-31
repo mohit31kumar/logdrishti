@@ -52,6 +52,7 @@ export const environmentSchema = z.object({
     .max(100000)
     .default(1000),
   REGISTRATION_RATE_LIMIT: z.coerce.number().int().min(1).max(1000).default(10),
+  MAIL_DAILY_LIMIT: z.coerce.number().int().min(1).max(100000).optional(),
   DEFAULT_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(7),
 });
 export type Environment = z.infer<typeof environmentSchema>;
