@@ -3,6 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # No network publication or package.json mutation. Inspect artifacts as a consumer
 # would resolve them from node_modules, never through workspace symlinks.
+# An optional absolute, empty output directory receives the exact tested packs.
+if (( $# > 1 )); then echo "Usage: $0 [absolute-empty-output-directory]" >&2; exit 1; fi
+output="${1:-}"
+if [[ -n "$output" ]]; then
+  [[ "$output" = /* ]] || { echo "Output directory must be absolute" >&2; exit 1; }
+  mkdir -p "$output"
+  [[ -z "$(ls -A "$output")" ]] || { echo "Output directory must be empty" >&2; exit 1; }
+fi
 temp="$(mktemp -d)"
 trap 'rm -rf "$temp"' EXIT
 pnpm build
@@ -11,9 +19,18 @@ for package in @logdrishti/node @logdrishti/express @logdrishti/socket.io; do
 done
 for package in node express socket.io; do
   mkdir -p "$temp/consumer/node_modules/@logdrishti/$package"
-  tar -xzf "$temp"/logdrishti-"$package"-*.tgz -C "$temp/consumer/node_modules/@logdrishti/$package" --strip-components=1
+  tarball=("$temp"/logdrishti-"$package"-*.tgz)
+  [[ "${#tarball[@]}" -eq 1 && -f "${tarball[0]}" ]]
+  # Only compiled code/declarations and required public metadata may ship.
+  tar -tzf "${tarball[0]}" | while IFS= read -r entry; do
+    case "$entry" in
+      package/package.json|package/README.md|package/LICENSE|package/dist/*.js|package/dist/*.cjs|package/dist/*.d.ts|package/dist/*.d.cts) ;;
+      *) echo "Unexpected release archive entry: $entry" >&2; exit 1 ;;
+    esac
+  done
+  tar -xzf "${tarball[0]}" -C "$temp/consumer/node_modules/@logdrishti/$package" --strip-components=1
 done
-# Verify public-facing metadata, exports and license, but retain private:true.
+# Verify public-facing metadata, exports, license, and release allowlist.
 node --input-type=module - "$temp/consumer" <<'JS'
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
@@ -25,7 +42,13 @@ for (const name of ["node","express","socket.io"]) {
   const directory=join(root,"node_modules/@logdrishti",name);
   const m=read(name);
   assert.equal(m.name,"@logdrishti/"+name);
-  assert.equal(m.private,true,"Publication safeguard missing for "+m.name);
+  assert.equal(m.private,false,"SDK allowlist is not public: "+m.name);
+  assert.equal(m.publishConfig.access,"public");
+  assert.equal(m.publishConfig.registry,"https://registry.npmjs.org");
+  assert.match(m.version,/^\d+\.\d+\.\d+$/);
+  assert(m.description && m.repository?.url && m.bugs?.url);
+  assert(!Object.values(m.dependencies ?? {}).some(value=>value.startsWith("workspace:")));
+  assert.equal(m.engines.node,">=22");
   assert.equal(m.license,"MIT");
   assert(existsSync(join(directory,"LICENSE")));
   assert(existsSync(join(directory,"README.md")));
@@ -36,7 +59,18 @@ for (const name of ["node","express","socket.io"]) {
   }
   if(name!=="node") assert.equal(m.dependencies["@logdrishti/node"],node.version,"Packed adapter must depend on the packed SDK version");
 }
-console.log("Verified SDK pack metadata, licenses, exports, and dependency versions.");
+for (const dir of ["apps", "packages", "examples"]) {
+  const {readdirSync}=await import("node:fs");
+  for (const entry of readdirSync(dir,{withFileTypes:true})) {
+    if (!entry.isDirectory()) continue;
+    const path=join(dir,entry.name,"package.json");
+    if (!existsSync(path)) continue;
+    const m=JSON.parse(readFileSync(path,"utf8"));
+    if (["@logdrishti/node","@logdrishti/express","@logdrishti/socket.io"].includes(m.name)) continue;
+    assert.equal(m.private,true,"Non-SDK workspace must remain private: "+m.name);
+  }
+}
+console.log("Verified SDK pack metadata, licenses, exports, dependency versions and private internal workspaces.");
 JS
 cat > "$temp/consumer/smoke.mjs" <<'JS'
 import assert from "node:assert/strict";
@@ -68,4 +102,8 @@ attachSocketLogging({on(){},off(){}},client);
 TS
 cp "$temp/consumer/smoke.mts" "$temp/consumer/smoke.cts"
 pnpm exec tsc --noEmit --strict --module NodeNext --moduleResolution NodeNext --target ES2022 "$temp/consumer/smoke.mts" "$temp/consumer/smoke.cts"
+if [[ -n "$output" ]]; then
+  cp "$temp"/logdrishti-*.tgz "$output/"
+  (cd "$output" && sha256sum logdrishti-*.tgz > SHA256SUMS && cat SHA256SUMS)
+fi
 echo "Package preflight complete: packed ESM, CommonJS and TypeScript consumer checks passed; nothing published."

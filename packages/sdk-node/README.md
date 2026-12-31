@@ -1,14 +1,20 @@
-# @logdrishti/node — development SDK
+# @logdrishti/node
 
-A zero-runtime-dependency Node.js 22+ SDK. ESM, CommonJS and TypeScript declarations are generated together. This package is private in the workspace; it is **not published** and must not be used for production customer workloads until the staging pilot and release approvals are complete.
+A zero-runtime-dependency Node.js 22+ SDK. ESM, CommonJS and TypeScript declarations are generated together. This is an early-access SDK for self-hosted and authorized non-production LogDrishti installations. Do not use the free hosted pilot for customer workloads.
 
-Build this repository using `pnpm install --frozen-lockfile && pnpm build`. Run the local-only mock demo:
+Build this repository using `pnpm install --frozen-lockfile && pnpm build`. For contributors, run the local-only mock demo:
 
 ```bash
 node examples/sdk-local-demo.mjs
 ```
 
-## Integration (future installed package)
+## Installation and integration
+
+```bash
+npm install @logdrishti/node
+```
+
+Install from the registry after the version has been published. Create a write-only ingestion key in your LogDrishti dashboard and keep it in server-side environment variables. Use the API origin, not the dashboard URL. Never expose the ingestion key to the browser.
 
 ```ts
 import { initialize, validateOptions } from "@logdrishti/node";
