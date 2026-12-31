@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 98 88" role="img" aria-label="LogDrishti">
+  <g fill="#82abf9" data-fill-slot="eye">
+    <path d="M3 43Q49 -19 95 43Q97 46 94 49Q49 107 4 49Q1 46 3 43ZM15 46Q49 3 83 46Q49 89 15 46Z" fill-rule="evenodd" />
+  </g>
+  <g fill="#e5ecf6" data-fill-slot="prompt">
+    <path d="M32 37L38 31L53 46L38 61L32 55L41 46Z" />
+  </g>
+  <g fill="#38dbc4" data-fill-slot="cursor">
+    <path d="M51 53H67V60H51Z" />
+  </g>
+</svg>
