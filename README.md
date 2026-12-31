@@ -39,7 +39,7 @@ Unit/API tests use Vitest and Supertest; integration tests require real services
 
 ## Scope and release
 
-The first three SDK releases are available on npm: [@logdrishti/node](https://www.npmjs.com/package/@logdrishti/node) (0.2.0), [@logdrishti/express](https://www.npmjs.com/package/@logdrishti/express) (0.1.0), and [@logdrishti/socket.io](https://www.npmjs.com/package/@logdrishti/socket.io) (0.1.0). Internal workspaces remain private. Subsequent versions use a manual, main-only staged workflow with npm trusted publishing and maintainer 2FA approval. See [npm release instructions](docs/release/npm.md). MIT license.
+The latest verified SDK releases are available on npm: [@logdrishti/node](https://www.npmjs.com/package/@logdrishti/node) (0.2.1), [@logdrishti/express](https://www.npmjs.com/package/@logdrishti/express) (0.1.1), and [@logdrishti/socket.io](https://www.npmjs.com/package/@logdrishti/socket.io) (0.1.1). Internal workspaces remain private. Subsequent versions use a manual, main-only staged workflow with npm trusted publishing and maintainer 2FA approval. See [npm release instructions](docs/release/npm.md). MIT license.
 
 See [V1 candidate and launch checklist](docs/release/v1-candidate.md) for API, deployment and verification details.
 
