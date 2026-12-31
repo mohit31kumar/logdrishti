@@ -74,7 +74,9 @@ console.log("Verified SDK pack metadata, licenses, exports, dependency versions 
 JS
 cat > "$temp/consumer/smoke.mjs" <<'JS'
 import assert from "node:assert/strict";
-import {initialize,validateOptions} from "@logdrishti/node";
+import {initialize,validateOptions,SDK_VERSION} from "@logdrishti/node";
+import {readFileSync} from "node:fs";
+assert.equal(SDK_VERSION,JSON.parse(readFileSync(new URL("./node_modules/@logdrishti/node/package.json",import.meta.url),"utf8")).version);
 import {requestLogging} from "@logdrishti/express";
 import {attachSocketLogging} from "@logdrishti/socket.io";
 import "@logdrishti/node/register";
@@ -82,7 +84,8 @@ for(const fn of [initialize,validateOptions,requestLogging,attachSocketLogging])
 JS
 cat > "$temp/consumer/smoke.cjs" <<'JS'
 const assert=require("node:assert/strict");
-const {initialize,validateOptions}=require("@logdrishti/node");
+const {initialize,validateOptions,SDK_VERSION}=require("@logdrishti/node");
+assert.equal(SDK_VERSION,require("./node_modules/@logdrishti/node/package.json").version);
 const {requestLogging}=require("@logdrishti/express");
 const {attachSocketLogging}=require("@logdrishti/socket.io");
 require("@logdrishti/node/register");

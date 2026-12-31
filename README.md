@@ -2,7 +2,7 @@
 
 See beyond your terminal. An independent, self-hostable application logging and monitoring platform, with a future managed cloud offering. This repository is public for development. Official V1 production operation remains a separate milestone.
 
-**Status: Early-access SDK release candidate — hosted synthetic pilot verified; production pilot pending.** Includes the Node SDK, authenticated ingestion, multi-tenant accounts, live dashboard, scoped keys, session monitoring, and maintenance worker. The free hosted synthetic pilot is not a production service. Do not connect production applications until the staging/security/pilot gates have been passed.
+**Status: Public early-access SDKs — hosted synthetic pilot verified; production pilot pending.** Includes the Node SDK, authenticated ingestion, multi-tenant accounts, live dashboard, scoped keys, session monitoring, and maintenance worker. The free hosted synthetic pilot is not a production service. Do not connect production applications until the staging/security/pilot gates have been passed.
 
 ## Requirements
 
@@ -39,7 +39,7 @@ Unit/API tests use Vitest and Supertest; integration tests require real services
 
 ## Scope and release
 
-The three public SDK candidates are `@logdrishti/node`, `@logdrishti/express`, and `@logdrishti/socket.io`. Internal workspaces remain private. The first npm release uses a manual, main-only staging workflow and maintainer approval. See [npm release instructions](docs/release/npm.md). MIT license.
+The three SDKs are available on npm: [@logdrishti/node](https://www.npmjs.com/package/@logdrishti/node) (0.2.0), [@logdrishti/express](https://www.npmjs.com/package/@logdrishti/express) (0.1.0), and [@logdrishti/socket.io](https://www.npmjs.com/package/@logdrishti/socket.io) (0.1.0). Internal workspaces remain private. Future releases use a manual, main-only staged workflow with npm trusted publishing and maintainer 2FA approval; complete the one-time trust verification first. See [npm release instructions](docs/release/npm.md). MIT license.
 
 See [V1 candidate and launch checklist](docs/release/v1-candidate.md) for API, deployment and verification details.
 

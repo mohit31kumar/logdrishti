@@ -26,7 +26,7 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
-      - run: node --test scripts/configure-vercel.test.mjs scripts/deploy-vercel.test.mjs
+      - run: node --test scripts/configure-vercel.test.mjs scripts/deploy-vercel.test.mjs scripts/npm-release.test.mjs
       - run: node examples/node-esm/index.mjs && node examples/node-commonjs/index.cjs
       - run: node examples/sdk-local-demo.mjs
       - name: Start native PostgreSQL and Redis

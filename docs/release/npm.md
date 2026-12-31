@@ -1,69 +1,100 @@
-# Phase 10 — Early-access npm SDK release
+# npm SDK releases — Phase 10 and 10.1
 
-The hosted synthetic pilot passed. This release makes the SDKs available for
-authorized non-production integration; it does not declare the hosted free
-pilot ready for commercial or customer workloads.
+The first public early-access releases were published on 31 December 2026.
+The hosted synthetic pilot is not a commercial or production service.
 
-| Package                 | Initial version |
-| ----------------------- | --------------- |
-| `@logdrishti/node`      | 0.2.0           |
-| `@logdrishti/express`   | 0.1.0           |
-| `@logdrishti/socket.io` | 0.1.0           |
+| Package                 | Published version |
+| ----------------------- | ----------------- |
+| `@logdrishti/node`      | 0.2.0             |
+| `@logdrishti/express`   | 0.1.0             |
+| `@logdrishti/socket.io` | 0.1.0             |
 
 All three target Node.js 22+, support JavaScript/TypeScript and ESM/CommonJS,
 and use MIT licensing. The adapters depend on the exact packed Node SDK
 version. The API, worker, dashboard, database, shared and Redis packages
 remain private. No package is published by a push or pull request.
 
-## Initial scope and credential setup
+## One-time trusted publisher configuration
 
-1. Sign in to [npm](https://www.npmjs.com/), enable 2FA, and create or verify
-   ownership of the `logdrishti` organization. Select **Unlimited public
-   packages (free)**. An unpublished package returning 404 does not imply scope
-   ownership.
-2. Create an expiring, granular npm access token restricted to the
-   `@logdrishti` scope with **Read and write (stage only)** package access;
-   grant no unrelated organizations or packages. Keep the token private.
-3. In [GitHub environments](https://github.com/mohit31kumar/logdrishti/settings/environments),
-   configure `npm-release` to allow deployments from `main` only, then store
-   the token as the environment secret `NPM_STAGE_TOKEN`. Never paste a token
-   into a chat, issue, source file, or workflow input.
+In npm's package settings for **each** of the three existing public packages,
+add a GitHub Actions trusted publisher:
+
+| Field                | Exact value              |
+| -------------------- | ------------------------ |
+| Organization or user | `mohit31kumar`           |
+| Repository           | `logdrishti`             |
+| Workflow filename    | `npm-release.yml`        |
+| Environment          | `npm-release`            |
+| Allowed actions      | `npm stage publish` only |
+
+Do not enable direct `npm publish` or dist-tag management. npm requires
+interactive 2FA for account governance. Keep the existing GitHub environment
+restricted to the exact protected `main` branch. Read the official
+[trusted publishing documentation](https://docs.npmjs.com/trusted-publishers/).
+
+In [LogDrishti npm release](https://github.com/mohit31kumar/logdrishti/actions/workflows/npm-release.yml),
+dispatch from `main`, with `mode=verify-trust` and `package=all`.
+The isolated release job exchanges a GitHub OIDC identity for a short-lived,
+package-scoped npm token using the official registry exchange API, discards
+it in memory, and logs only per-package success. No package upload, version
+change, tag change, or publication occurs. This checks all three trust
+relationships without inventing a new version.
+
+After all three exchanges succeed, revoke the temporary first-release npm
+granular token and delete the obsolete `NPM_STAGE_TOKEN` secret from the
+GitHub `npm-release` environment. Avoid unrelated tokens or secrets.
+The new workflow no longer reads that secret or any persistent npm credential.
+A dry-run alone does not prove that OIDC trust works.
+
+## Version management
+
+- Follow semantic versioning for the SDKs (independent versions). Choose
+  a new patch/minor/major version only for packages that are actually changing.
+  Early-access 0.x versions are not a declaration of production V1 readiness.
+- Bump the selected package's `version` in its manifest. When bumping the Node
+  SDK, update `SDK_VERSION` and its user-agent version in the SDK source.
+  Adapter workspace dependencies are resolved by pnpm pack to the exact Node
+  package version; bump and stage an adapter when its packed core dependency
+  or its code changes. If staging only adapters, first ensure the required
+  core version is already public.
+- Record the change in `CHANGELOG.md` and merge the PR through required CI.
+- The release workflow rejects a selected version that already exists on npm
+  or does not advance the latest stable version before staging anything.
+  Choose a single package when the others have not been bumped.
+- Never overwrite an existing version or republish old versions. No automatic
+  version bump, tag change, direct publish, or npm approval is performed by CI.
 
 ## Prepare and stage
 
-- Merge release changes via a PR and wait for mandatory CI checks.
 - Run `bash scripts/release-preflight.sh /absolute/empty/output-directory`
-  locally to build the same packages, verify their file allowlist, metadata,
+  locally to build the packages, verify the file allowlist, public metadata,
   dependencies, ESM/CommonJS and declaration resolution, and obtain SHA-256
   digests. No registry write is performed by preflight.
-- In [LogDrishti npm release](https://github.com/mohit31kumar/logdrishti/actions/workflows/npm-release.yml),
-  dispatch on protected `main` with `dry_run=true` first. This validates the
-  locked source, audit, lint, types, tests, and tarballs.
-- Dispatch with `dry_run=false` to stage the exact tested tarballs with public
-  access and provenance. The staging token must not allow direct publication.
-  The workflow logs the stage results; inspect the npm staged versions before
-  approval. If staging partially succeeds, inspect and approve/reject existing
-  stages before using the single-package input to retry.
+- Dispatch the workflow with `mode=dry-run` first. The build job (which cannot
+  request an OIDC token) verifies locked dependencies, audit, lint, types,
+  tests, tarballs and versions embedded in the SDK. The exact verified packs
+  and checksums are retained for one day as a GitHub Actions artifact.
+- When ready for the next version, dispatch with `mode=stage` and the approved
+  package selection. The protected release job alone has `id-token: write`.
+  It verifies OIDC trust, downloads the exact tested artifact, verifies its
+  hashes, checks all selected registry versions, then uses npm's native OIDC
+  staging and signs provenance. It never reads a long-lived npm token.
+- If staging partially succeeds, inspect and approve/reject existing stages
+  before choosing a specific unpublished package to retry.
 
 ## Approve and verify
 
 - In npm's staged packages list, review the stage/version and package contents.
-  Approve the core Node SDK **first**, then the two optional adapters, using
-  your account's 2FA. This is the explicit public registry publication step;
-  staged new packages may have a temporary `0.0.0-stage` placeholder.
-- Verify package metadata and install from the registry in a clean, unrelated
-  temporary consumer directory:
+  Approve the core Node SDK **first** if included, then the optional adapters,
+  using your account's 2FA. This is the public registry publication step.
+- Verify fresh installation from the registry in a clean temporary consumer.
+  For the initial release:
   `npm install @logdrishti/node@0.2.0 @logdrishti/express@0.1.0 @logdrishti/socket.io@0.1.0`.
 - Check ESM and CommonJS imports and the `@logdrishti/node/register` preload
   with `LOGDRISHTI_ENABLED=false`; use `tsc --noEmit` with NodeNext for both
-  TypeScript module formats. Verify npm provenance and exact adapter dependency
-  versions.
-- Revoke the first-release staging token after verification. For subsequent
-  releases, configure npm trusted publishing (OIDC) separately for the three
-  existing packages with this repository/workflow and stage-only permissions.
-  Replace the token-based staging step only after testing the trusted publisher
-  setup. Version bumps and registry approval remain deliberate.
+  TypeScript module formats. Verify npm provenance, tarball checksums, and
+  exact adapter dependency versions. Record results in the release changelog.
 
-The npm registry does not permit overwriting a published version. Correct
-any issue with a new version rather than attempting to replace an existing
-one. No paid npm plan is required for the approved public packages.
+The initial installation, package checksums, import modes, TypeScript types
+and exact dependency resolution were verified from npm on 31 December 2026.
+No paid npm plan is required for the approved public packages.
