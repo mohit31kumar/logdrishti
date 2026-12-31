@@ -1,5 +1,7 @@
 # Security baseline
 
+**Historical Phase 01 design record.** For implemented access controls and current deployment boundaries, see [platform security](../guides/platform.md#security-checklist).
+
 Phase 01 is intentionally not suitable for public deployment. Only health endpoints are implemented, bound to loopback by default; readiness responses contain connectivity booleans, not credentials or error strings. Never log environment variables or connection URLs. Production deployments must use HTTPS, verified TLS to remote PostgreSQL/Redis, network-level database isolation, dedicated least-privilege credentials, a protected configuration file and auth/tenant isolation before exposure. Do not bypass certificate verification. Authenticate and rate-limit all product endpoints. Default registration is a configuration decision, not an implemented endpoint. GitHub OAuth credentials remain unconfigured.
 
 Future requirements: hash API keys at rest; never publish keys or customer logs; deny cross-tenant access including exports and streaming; redact before local buffering and transmission; enforce organization policies on storage; ensure safe plain-text rendering; bound memory and request sizes; record audited security changes; revoke SSE streams after session/key or membership invalidation. Maintain separate operational and tenant logging. A configurable redaction policy cannot guarantee secrets never appear in arbitrary strings.
