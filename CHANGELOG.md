@@ -15,8 +15,11 @@
   SHA-256/SHA-1/SHA-512 checks, ESM/CommonJS/preload, TypeScript NodeNext,
   exact adapter dependencies, npm registry signatures and provenance
   attestations all passed. The obsolete GitHub environment secret was removed and main-only
-  deployment protection retained. Revocation of the original npm granular
-  token remains a maintainer account action; the workflow does not use it.
+  deployment protection retained. On 31 December 2026 the maintainer confirmed
+  revocation of the original npm granular staging token. The [post-cleanup
+  OIDC check](https://github.com/mohit31kumar/logdrishti/actions/runs/53013501130)
+  verified all three token exchanges without staging. Credential cleanup is
+  recorded as complete; npm account revocation is maintainer-confirmed.
 
 ## 2026-12-31 — First public SDK release
 
