@@ -4,7 +4,7 @@ import { createRedis, closeRedis } from "@logdrishti/redis";
 import pino from "pino";
 import { createApp } from "./app.js";
 import { createSecurity } from "./security.js";
-import nodemailer from "nodemailer";
+import { createMail } from "./mail.js";
 import { randomBytes } from "node:crypto";
 
 const logger = pino();
@@ -21,47 +21,14 @@ let stopping = false;
 const shutdownController = new AbortController();
 const production = env.NODE_ENV === "production";
 const signingKey = process.env.JWT_SIGNING_KEY;
-if (
-  production &&
-  (!signingKey ||
-    !process.env.APP_ORIGIN ||
-    !process.env.SMTP_HOST ||
-    !process.env.SMTP_FROM)
-)
-  throw new Error(
-    "Production requires JWT_SIGNING_KEY, APP_ORIGIN, SMTP_HOST and SMTP_FROM",
-  );
+if (production && (!signingKey || !process.env.APP_ORIGIN))
+  throw new Error("Production requires JWT_SIGNING_KEY and APP_ORIGIN");
 if (
   Boolean(process.env.GITHUB_CLIENT_ID) !==
   Boolean(process.env.GITHUB_CLIENT_SECRET)
 )
   throw new Error("Configure both GitHub OAuth credentials");
-const smtpPort = Number(process.env.SMTP_PORT ?? 587);
-if (
-  process.env.SMTP_HOST &&
-  (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535)
-)
-  throw new Error("SMTP_PORT must be a valid TCP port");
-if (Boolean(process.env.SMTP_USER) !== Boolean(process.env.SMTP_PASSWORD))
-  throw new Error(
-    "Configure both SMTP credentials, or neither for unauthenticated SMTP",
-  );
-const smtp = process.env.SMTP_HOST
-  ? nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      requireTLS: smtpPort !== 465,
-      disableFileAccess: true,
-      disableUrlAccess: true,
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 20000,
-      auth: process.env.SMTP_USER
-        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD }
-        : undefined,
-    })
-  : undefined;
+const mail = createMail(process.env, production);
 const security = createSecurity({
   db,
   redis,
@@ -77,15 +44,14 @@ const security = createSecurity({
         }
       : undefined,
   async mail(to, subject, text) {
-    if (!smtp) throw new Error("SMTP not configured");
-    await smtp.sendMail({
-      from: process.env.SMTP_FROM,
-      to: { address: to, name: "" },
-      subject,
-      text,
-      disableFileAccess: true,
-      disableUrlAccess: true,
-    });
+    if (env.MAIL_DAILY_LIMIT)
+      await security.limit("mail-global", env.MAIL_DAILY_LIMIT, 86400);
+    try {
+      await mail(to, subject, text);
+    } catch {
+      logger.warn("Email delivery failed; verify mail provider configuration");
+      throw new Error("Email delivery failed");
+    }
   },
 });
 const app = createApp({
