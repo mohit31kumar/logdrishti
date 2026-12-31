@@ -61,4 +61,4 @@ a separate disposable Redis service.
 
 ## Phase 10 release
 
-Follow [the npm release runbook and verified release evidence](npm.md). The hosted synthetic pilot is verified. The approved public early-access SDKs (Node 0.2.1, Express 0.1.1, Socket.IO 0.1.1) were staged using OIDC only and approved using maintainer 2FA; fresh npm installation, checksums, registry signatures and provenance attestations passed. Account-side cleanup of the unused first-release credential remains pending reauthentication. Real B2B non-production pilot deployment and production readiness remain separate decisions.
+Follow [the npm release runbook and verified release evidence](npm.md). The hosted synthetic pilot is verified. The approved public early-access SDKs (Node 0.2.1, Express 0.1.1, Socket.IO 0.1.1) were staged using OIDC only and approved using maintainer 2FA; fresh npm installation, checksums, registry signatures and provenance attestations passed. The obsolete GitHub release secret was removed; revocation of the original npm granular token remains a maintainer account action. Real B2B non-production pilot deployment and production readiness remain separate decisions.
