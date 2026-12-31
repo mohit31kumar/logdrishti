@@ -14,8 +14,9 @@
   then published by maintainer 2FA approval. Fresh public npm installs,
   SHA-256/SHA-1/SHA-512 checks, ESM/CommonJS/preload, TypeScript NodeNext,
   exact adapter dependencies, npm registry signatures and provenance
-  attestations all passed. Obsolete credential revocation remains an account
-  maintenance task pending reauthentication; the workflow does not use it.
+  attestations all passed. The obsolete GitHub environment secret was removed and main-only
+  deployment protection retained. Revocation of the original npm granular
+  token remains a maintainer account action; the workflow does not use it.
 
 ## 2026-12-31 — First public SDK release
 
