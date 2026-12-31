@@ -30,6 +30,15 @@ describe("configuration", () => {
       readEnvironment({ ...env, DATABASE_MIGRATION_URL: "secret-invalid" }),
     ).toThrow("Invalid configuration: DATABASE_MIGRATION_URL");
   });
+  it("supports optional bounded pilot mail quotas", () => {
+    expect(readEnvironment(env).MAIL_DAILY_LIMIT).toBeUndefined();
+    expect(
+      readEnvironment({ ...env, MAIL_DAILY_LIMIT: "20" }).MAIL_DAILY_LIMIT,
+    ).toBe(20);
+    expect(() => readEnvironment({ ...env, MAIL_DAILY_LIMIT: "0" })).toThrow(
+      "MAIL_DAILY_LIMIT",
+    );
+  });
   it("rejects invalid retention and hides secret values", () => {
     expect(() =>
       readEnvironment({ ...env, DEFAULT_RETENTION_DAYS: "91" }),

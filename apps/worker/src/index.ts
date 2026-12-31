@@ -23,22 +23,41 @@ const db = createDatabase({
 });
 const queue = new Queue(MAINTENANCE_QUEUE, { connection });
 queue.on("error", () => logger.error("Maintenance queue error"));
-void queue
-  .upsertJobScheduler(
-    "retention-v1",
-    { every: 60000 },
-    {
-      name: "retention",
-      data: {},
-      opts: {
-        removeOnComplete: 100,
-        removeOnFail: 100,
-        attempts: 3,
-        backoff: { type: "exponential", delay: 5000 },
+let closing = false;
+let scheduling = false;
+// Free managed Redis can lose all scheduler state during a restart. Restore
+// the stable scheduler ID without resetting an existing schedule.
+async function ensureSchedule() {
+  if (closing || scheduling) return;
+  scheduling = true;
+  try {
+    if (await queue.getJobScheduler("retention-v1")) return;
+    if (closing) return;
+    await queue.upsertJobScheduler(
+      "retention-v1",
+      { every: 60000 },
+      {
+        name: "retention",
+        data: {},
+        opts: {
+          removeOnComplete: 100,
+          removeOnFail: 100,
+          attempts: 3,
+          backoff: { type: "exponential", delay: 5000 },
+        },
       },
-    },
-  )
-  .catch(() => logger.error("Maintenance scheduler setup failed"));
+    );
+    logger.info("Maintenance scheduler configured");
+  } catch {
+    if (!closing)
+      logger.error("Maintenance scheduler setup failed; will retry");
+  } finally {
+    scheduling = false;
+  }
+}
+void ensureSchedule();
+const scheduleTimer = setInterval(() => void ensureSchedule(), 15000);
+scheduleTimer.unref();
 const worker = new Worker(
   MAINTENANCE_QUEUE,
   async (job) => {
@@ -55,10 +74,10 @@ const worker = new Worker(
 worker.on("error", () => logger.error("Maintenance worker connection error"));
 worker.on("ready", () => logger.info("Maintenance worker ready"));
 worker.on("failed", () => logger.warn("Maintenance job failed"));
-let closing = false;
 async function shutdown() {
   if (closing) return;
   closing = true;
+  clearInterval(scheduleTimer);
   const timer = setTimeout(() => process.exit(1), 15000);
   try {
     await worker.close();
