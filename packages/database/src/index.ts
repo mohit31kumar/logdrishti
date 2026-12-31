@@ -13,7 +13,11 @@ export interface DatabaseOptions {
   poolMax?: number;
 }
 export function createDatabase(options: DatabaseOptions): Sequelize {
-  return new Sequelize(options.url, {
+  // Sequelize merges PostgreSQL URI parameters into dialectOptions. When
+  // verified TLS is requested, a URI must not be able to downgrade it.
+  const url = new URL(options.url);
+  if (options.ssl) url.searchParams.set("sslmode", "verify-full");
+  const db = new Sequelize(options.ssl ? url.toString() : options.url, {
     dialect: "postgres",
     logging: false,
     pool: { max: options.poolMax ?? 10, min: 0, acquire: 5000, idle: 10000 },
@@ -22,6 +26,22 @@ export function createDatabase(options: DatabaseOptions): Sequelize {
       ...(options.ssl ? { ssl: { rejectUnauthorized: true } } : {}),
     },
   });
+  if (options.ssl) {
+    db.addHook("beforeConnect", (config) => {
+      const dialect = config.dialectOptions as
+        { ssl?: object | boolean } | undefined;
+      // Preserve explicitly configured CA/client certificate options, but
+      // enforce certificate and hostname validation even when the Node
+      // process was started with permissive TLS defaults.
+      Object.assign((config.dialectOptions ??= {}), {
+        ssl: {
+          ...(typeof dialect?.ssl === "object" ? dialect.ssl : {}),
+          rejectUnauthorized: true,
+        },
+      });
+    });
+  }
+  return db;
 }
 
 interface MetadataAttributes {
