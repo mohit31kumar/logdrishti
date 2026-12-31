@@ -1,11 +1,16 @@
 # Changelog
 
-## Unreleased — Release automation hardening
+## Release candidate — Phase 10.1 OIDC patch (pending npm approval)
 
 - Isolated tokenless npm OIDC release workflow with explicit trust verification,
-  no version changes, and deliberate maintainer 2FA approval.
+  and deliberate maintainer 2FA approval.
 - Reject previously published versions and backwards latest tags before staging.
   Retain exact verified tarballs and checksums for release review.
+- Synchronize the Node SDK transport user-agent with the exported SDK version,
+  and test the outgoing header. Prepare `@logdrishti/node@0.2.1`,
+  `@logdrishti/express@0.1.1` and `@logdrishti/socket.io@0.1.1`; the adapters
+  pack with an exact dependency on Node SDK 0.2.1.
+- The new versions are candidates until a maintainer approves their npm stages.
 
 ## 2026-12-31 — First public SDK release
 
