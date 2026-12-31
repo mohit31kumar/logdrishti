@@ -1,16 +1,17 @@
 name: LogDrishti npm release
 
-# Never publish from a push, tag, or pull request. A maintainer explicitly
-# dispatches the workflow on protected main and approves the npm stages with 2FA.
+# No release on a push, tag, or pull request. OIDC is granted only to the
+# isolated release job, never to the build/install/test job.
 on:
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: "Build and validate tarballs only (no registry write)"
-        type: boolean
-        default: true
+      mode:
+        description: "Validate packages, verify OIDC trust, or stage a new version"
+        type: choice
+        default: dry-run
+        options: [dry-run, verify-trust, stage]
       package:
-        description: "Package(s) to stage"
+        description: "Package(s) to check or stage"
         type: choice
         default: all
         options: [all, node, express, socket.io]
@@ -23,14 +24,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  prepare:
     if: github.ref == 'refs/heads/main' && github.repository == 'mohit31kumar/logdrishti'
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    environment: npm-release
-    permissions:
-      contents: read
-      id-token: write # npm provenance from the public source repository
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -47,29 +44,73 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm audit --audit-level high
           pnpm lint
+          node --test scripts/npm-release.test.mjs
       - name: Pack and verify the three SDKs
         run: bash scripts/release-preflight.sh "$RUNNER_TEMP/logdrishti-release"
       - name: Typecheck and test built workspaces
         run: |
           pnpm typecheck
           pnpm test
-      - name: Check npm staged publishing support
+      - name: Check staged publishing support
         run: npm stage publish --help >/dev/null
-      - name: Stage the exact verified tarballs (no automatic publication)
-        if: ${{ !inputs.dry_run }}
+      - name: Preserve exact verified tarballs and checksums
+        if: inputs.mode == 'dry-run' || inputs.mode == 'stage'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logdrishti-verified-sdk-packs
+          path: ${{ runner.temp }}/logdrishti-release/
+          if-no-files-found: error
+          retention-days: 1
+
+  trusted-release:
+    needs: prepare
+    if: github.ref == 'refs/heads/main' && github.repository == 'mohit31kumar/logdrishti' && (inputs.mode == 'verify-trust' || inputs.mode == 'stage')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Verify package-specific npm OIDC trust (no registry publication)
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
+          RELEASE_PACKAGE: ${{ inputs.package }}
+        run: node scripts/npm-release.mjs verify-trust "$RELEASE_PACKAGE"
+      - name: Download exact verified tarballs
+        if: inputs.mode == 'stage'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: logdrishti-verified-sdk-packs
+          path: ${{ runner.temp }}/logdrishti-release/
+      - name: Refuse duplicate or backwards versions before any stage
+        if: inputs.mode == 'stage'
+        env:
+          RELEASE_PACKAGE: ${{ inputs.package }}
+        run: |
+          (cd "$RUNNER_TEMP/logdrishti-release" && sha256sum --strict -c SHA256SUMS)
+          node scripts/npm-release.mjs check-versions "$RELEASE_PACKAGE" "$RUNNER_TEMP/logdrishti-release"
+      - name: Stage verified tarballs with OIDC only (no automatic publication)
+        if: inputs.mode == 'stage'
+        env:
           RELEASE_PACKAGE: ${{ inputs.package }}
         run: |
           set -euo pipefail
-          : "${NODE_AUTH_TOKEN:?Configure NPM_STAGE_TOKEN in npm-release environment}"
-          config="$(mktemp)"
-          trap 'rm -f "$config"' EXIT
-          chmod 600 "$config"
-          printf '%s\n' 'registry=https://registry.npmjs.org/' '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "$config"
-          export NPM_CONFIG_USERCONFIG="$config"
+          # GitHub-hosted clean runner, no npm secret or stored user credentials.
+          unset NODE_AUTH_TOKEN NPM_TOKEN NPM_ID_TOKEN
+          config_dir="$(mktemp -d)"
+          trap 'rm -rf "$config_dir"' EXIT
+          printf '%s\n' 'registry=https://registry.npmjs.org/' > "$config_dir/user"
+          touch "$config_dir/global"
+          export NPM_CONFIG_USERCONFIG="$config_dir/user"
+          export NPM_CONFIG_GLOBALCONFIG="$config_dir/global"
           cd "$RUNNER_TEMP/logdrishti-release"
-          sha256sum -c SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
           case "$RELEASE_PACKAGE" in
             all) packages=(node express socket.io) ;;
             node|express|socket.io) packages=("$RELEASE_PACKAGE") ;;
@@ -81,4 +122,4 @@ jobs:
             [[ "${#packs[@]}" -eq 1 && -f "${packs[0]}" ]]
             npm stage publish "./${packs[0]}" --access public --tag latest --provenance
           done
-          echo "Staged packages require maintainer approval in npm; approve the Node SDK before either adapter."
+          echo "Review and approve staged packages in npm with 2FA; approve the Node SDK before either adapter."

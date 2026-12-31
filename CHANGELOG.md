@@ -1,9 +1,24 @@
 # Changelog
 
-## Unreleased — V1 candidate
+## Unreleased — Release automation hardening
 
-All packages remain private. No npm publication, public version tag or GitHub
-release is implied by this changelog.
+- Isolated tokenless npm OIDC release workflow with explicit trust verification,
+  no version changes, and deliberate maintainer 2FA approval.
+- Reject previously published versions and backwards latest tags before staging.
+  Retain exact verified tarballs and checksums for release review.
+
+## 2026-12-31 — First public SDK release
+
+- Published `@logdrishti/node@0.2.0`, `@logdrishti/express@0.1.0` and
+  `@logdrishti/socket.io@0.1.0` with signed GitHub Actions provenance.
+- Verified public npm installation, exact adapter dependencies, downloaded
+  tarball checksums, ESM and CommonJS imports, and TypeScript declarations.
+- Completed a hosted synthetic log ingestion and dashboard pilot. The free
+  hosted environment is not approved for real commercial/customer workloads.
+
+## Earlier — V1 candidate implementation
+
+The core application and internal workspace packages are not published.
 
 - **SDK:** Node console/stdout/stderr and process lifecycle collection with
   original output preserved, ESM/CommonJS/TypeScript entry points, bounded
