@@ -3,11 +3,14 @@
 The first public early-access releases were published on 31 December 2026.
 The hosted synthetic pilot is not a commercial or production service.
 
-| Package                 | Published version |
+| Package                 | Initial release   |
 | ----------------------- | ----------------- |
 | `@logdrishti/node`      | 0.2.0             |
 | `@logdrishti/express`   | 0.1.0             |
 | `@logdrishti/socket.io` | 0.1.0             |
+
+The approved Phase 10.1 patch candidates are Node 0.2.1, Express 0.1.1 and
+Socket.IO 0.1.1. They are not public until maintainer approval in npm.
 
 All three target Node.js 22+, support JavaScript/TypeScript and ESM/CommonJS,
 and use MIT licensing. The adapters depend on the exact packed Node SDK
@@ -40,11 +43,18 @@ it in memory, and logs only per-package success. No package upload, version
 change, tag change, or publication occurs. This checks all three trust
 relationships without inventing a new version.
 
-After all three exchanges succeed, revoke the temporary first-release npm
-granular token and delete the obsolete `NPM_STAGE_TOKEN` secret from the
-GitHub `npm-release` environment. Avoid unrelated tokens or secrets.
-The new workflow no longer reads that secret or any persistent npm credential.
-A dry-run alone does not prove that OIDC trust works.
+A successful token exchange confirms live authentication, but npm requires a
+new trusted publisher to complete its first successful publish within two days
+of configuration to bind the immutable repository identity. A dry-run alone
+does not prove that OIDC trust works, and an exchange alone is not permanent
+validation. Complete the first OIDC-staged release and manual npm 2FA approval
+within that window (or recreate an expired trust configuration).
+
+After all three packages are successfully published and verified from npm,
+revoke the temporary first-release granular token and delete the obsolete
+`NPM_STAGE_TOKEN` secret from the GitHub `npm-release` environment. Avoid
+unrelated tokens or secrets. The new workflow no longer reads that secret or
+any persistent npm credential.
 
 ## Version management
 
@@ -52,7 +62,7 @@ A dry-run alone does not prove that OIDC trust works.
   a new patch/minor/major version only for packages that are actually changing.
   Early-access 0.x versions are not a declaration of production V1 readiness.
 - Bump the selected package's `version` in its manifest. When bumping the Node
-  SDK, update `SDK_VERSION` and its user-agent version in the SDK source.
+  SDK, update `SDK_VERSION` in the SDK source; the user-agent derives from it.
   Adapter workspace dependencies are resolved by pnpm pack to the exact Node
   package version; bump and stage an adapter when its packed core dependency
   or its code changes. If staging only adapters, first ensure the required
