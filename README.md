@@ -50,3 +50,9 @@ After the regular build and tests, run the documented
 native PostgreSQL database and a separate Redis instance. This exercises the
 compiled SDK, real browser dashboard, API and BullMQ worker with synthetic data.
 CI runs the same pilot; no external deployment or npm publishing is required.
+
+### Cloud pilot (Phase 09)
+
+See the [free cloud pilot preflight](docs/deployment/cloud-pilot.md) for the
+managed PostgreSQL connection settings, deployment requirements and provider
+limitations. Hosted verification and publication are still pending.
