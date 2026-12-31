@@ -14,7 +14,7 @@ node examples/sdk-local-demo.mjs
 npm install @logdrishti/node
 ```
 
-Install from the registry after the version has been published. Create a write-only ingestion key in your LogDrishti dashboard and keep it in server-side environment variables. Use the API origin, not the dashboard URL. Never expose the ingestion key to the browser.
+The verified early-access release is 0.2.1. For a reproducible test, pin it with npm install --save-exact @logdrishti/node@0.2.1. The [documentation](https://mohit31kumar.github.io/logdrishti/) includes a complete local quickstart. Create a write-only ingestion key in your LogDrishti dashboard and keep it in server-side environment variables. Use the API origin, not the dashboard URL. Never expose the ingestion key to the browser.
 
 ```ts
 import { initialize, validateOptions } from "@logdrishti/node";
