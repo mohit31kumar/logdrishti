@@ -3,6 +3,7 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { Config } from "./config.js";
 import type { EncodedEvent } from "./normalize.js";
+import { SDK_VERSION } from "./types.js";
 
 export type Delivery =
   | { kind: "ok" }
@@ -41,7 +42,7 @@ export function post(
           "content-type": "application/json",
           "content-length": Buffer.byteLength(body),
           authorization: "Bearer " + config.apiKey,
-          "user-agent": "LogDrishti-Node/0.2.0",
+          "user-agent": `LogDrishti-Node/${SDK_VERSION}`,
         },
       },
       (res) => {
