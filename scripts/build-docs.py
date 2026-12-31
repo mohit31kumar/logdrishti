@@ -6,12 +6,14 @@ import json
 import posixpath
 import shutil
 import subprocess
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
+BRAND = ROOT / "apps" / "dashboard" / "public" / "brand"
 OUT = SITE / "dist"
 REPO = "https://github.com/mohit31kumar/logdrishti"
 PUBLIC = "https://mohit31kumar.github.io/logdrishti/"
@@ -172,6 +174,8 @@ def layout(page, body, headings):
 <title>{ESC(title)}</title>
 <link rel="canonical" href="{ESC(PUBLIC + ('' if index else current))}">
 <link rel="stylesheet" href="{root}assets/docs.css">
+<link rel="icon" type="image/svg+xml" href="{root}assets/log-drishti-mark.svg">
+<link rel="icon" type="image/svg+xml" href="{root}assets/log-drishti-mark-dark.svg" media="(prefers-color-scheme: dark)">
 <script defer src="{root}assets/search-index.js"></script>
 <script defer src="{root}assets/docs.js"></script>
 </head>
@@ -180,7 +184,12 @@ def layout(page, body, headings):
 <header class="topbar">
   <div class="brand-group">
     <button type="button" class="menu-button" id="menu-button" aria-label="Toggle documentation navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
-    <a href="{root}index.html" class="brand"><span class="brand-mark" aria-hidden="true">›_</span><span>LogDrishti</span></a>
+    <a href="{root}index.html" class="brand" aria-label="LogDrishti documentation home">
+      <img class="brand-logo brand-logo-light" src="{root}assets/log-drishti.svg" alt="" width="412" height="88">
+      <img class="brand-logo brand-logo-dark" src="{root}assets/log-drishti-dark.svg" alt="" width="412" height="88">
+      <img class="brand-logo brand-mark-light" src="{root}assets/log-drishti-mark.svg" alt="" width="98" height="88">
+      <img class="brand-logo brand-mark-dark" src="{root}assets/log-drishti-mark-dark.svg" alt="" width="98" height="88">
+    </a>
     <span class="top-divider"></span><span class="docs-label">Docs</span>
   </div>
   <div class="top-actions">
@@ -258,6 +267,9 @@ def main():
     (OUT / ".nojekyll").touch()
     for asset in ("docs.css", "docs.js"):
         shutil.copyfile(SITE / asset, OUT / "assets" / asset)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "brand-assets.py"), "--check"], check=True)
+    for asset in ("log-drishti.svg", "log-drishti-dark.svg", "log-drishti-mark.svg", "log-drishti-mark-dark.svg"):
+        shutil.copyfile(BRAND / asset, OUT / "assets" / asset)
     search = []
     for page in PAGES:
         if not page["route"].endswith(".html") or posixpath.normpath(page["route"]) != page["route"] or page["route"].startswith(("/", "../")):
