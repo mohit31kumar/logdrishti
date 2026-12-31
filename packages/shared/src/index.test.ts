@@ -19,6 +19,17 @@ describe("configuration", () => {
       HOST: "127.0.0.1",
     });
   });
+  it("accepts an optional direct migration URL and validates it", () => {
+    const direct = "postgresql://local:local@localhost/direct";
+    expect(readEnvironment(env).DATABASE_MIGRATION_URL).toBeUndefined();
+    expect(
+      readEnvironment({ ...env, DATABASE_MIGRATION_URL: direct })
+        .DATABASE_MIGRATION_URL,
+    ).toBe(direct);
+    expect(() =>
+      readEnvironment({ ...env, DATABASE_MIGRATION_URL: "secret-invalid" }),
+    ).toThrow("Invalid configuration: DATABASE_MIGRATION_URL");
+  });
   it("rejects invalid retention and hides secret values", () => {
     expect(() =>
       readEnvironment({ ...env, DEFAULT_RETENTION_DAYS: "91" }),
