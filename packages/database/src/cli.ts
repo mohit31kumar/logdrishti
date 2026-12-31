@@ -3,7 +3,7 @@ import { createDatabase, createMigrator } from "./index.js";
 
 const env = readEnvironment();
 const db = createDatabase({
-  url: env.DATABASE_URL,
+  url: env.DATABASE_MIGRATION_URL ?? env.DATABASE_URL,
   ssl: env.DATABASE_SSL,
   poolMax: env.DATABASE_POOL_MAX,
 });
