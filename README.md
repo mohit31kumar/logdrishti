@@ -39,7 +39,7 @@ Unit/API tests use Vitest and Supertest; integration tests require real services
 
 ## Scope and release
 
-The three SDKs are available on npm: [@logdrishti/node](https://www.npmjs.com/package/@logdrishti/node) (0.2.0), [@logdrishti/express](https://www.npmjs.com/package/@logdrishti/express) (0.1.0), and [@logdrishti/socket.io](https://www.npmjs.com/package/@logdrishti/socket.io) (0.1.0). Internal workspaces remain private. Future releases use a manual, main-only staged workflow with npm trusted publishing and maintainer 2FA approval; complete the one-time trust verification first. See [npm release instructions](docs/release/npm.md). MIT license.
+The first three SDK releases are available on npm: [@logdrishti/node](https://www.npmjs.com/package/@logdrishti/node) (0.2.0), [@logdrishti/express](https://www.npmjs.com/package/@logdrishti/express) (0.1.0), and [@logdrishti/socket.io](https://www.npmjs.com/package/@logdrishti/socket.io) (0.1.0). Internal workspaces remain private. Subsequent versions use a manual, main-only staged workflow with npm trusted publishing and maintainer 2FA approval. See [npm release instructions](docs/release/npm.md). MIT license.
 
 See [V1 candidate and launch checklist](docs/release/v1-candidate.md) for API, deployment and verification details.
 
@@ -55,4 +55,4 @@ CI runs the same pilot; no external deployment or npm publishing is required.
 
 See the [free cloud pilot preflight](docs/deployment/cloud-pilot.md) for the
 managed PostgreSQL connection settings, deployment requirements and provider
-limitations. Hosted verification and publication are still pending.
+limitations. The hosted synthetic pilot has been verified; real commercial and production operation is still pending.

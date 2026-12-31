@@ -1,4 +1,4 @@
-export const SDK_VERSION = "0.2.0";
+export const SDK_VERSION = "0.2.1";
 export const SDK_READY = true as const;
 export const LEVELS = [
   "trace",

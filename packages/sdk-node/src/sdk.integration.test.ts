@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   initialize,
+  SDK_VERSION,
   type LogDrishtiClient,
   type LogEvent,
   type SdkOptions,
@@ -19,6 +20,7 @@ type Recorded = {
   path: string;
   body: { logs?: LogEvent[] };
   authorization?: string;
+  userAgent?: string;
 };
 type Handler = (req: Recorded, res: ServerResponse) => void;
 function acknowledge(req: Recorded, res: ServerResponse) {
@@ -42,6 +44,7 @@ async function mock(handler: Handler = acknowledge) {
       path: req.url ?? "",
       body: JSON.parse(Buffer.concat(chunks).toString()) as Recorded["body"],
       authorization: req.headers.authorization,
+      userAgent: req.headers["user-agent"],
     };
     requests.push(request);
     handler(request, res);
@@ -119,6 +122,9 @@ describe("SDK transport and capture", () => {
     expect(
       server.requests.filter((r) => r.path === LOGS)[0]?.authorization,
     ).toBe("Bearer secret-test-key");
+    expect(server.requests.filter((r) => r.path === LOGS)[0]?.userAgent).toBe(
+      `LogDrishti-Node/${SDK_VERSION}`,
+    );
     await delay(30);
     await c.shutdown();
     expect(
