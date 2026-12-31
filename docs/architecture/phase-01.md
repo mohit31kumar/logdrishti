@@ -1,5 +1,7 @@
 # Approved architecture — Phase 01
 
+**Historical architecture decision record.** For current capabilities and release status, see the [platform reference](../guides/platform.md) and [V1 candidate](../release/v1-candidate.md).
+
 ## Product
 
 LogDrishti is a hybrid open-source, self-hostable logging platform with a future optional managed cloud service. Public development repository `mohit31kumar/logdrishti`, MIT license. The initial production pilot, official V1 release, npm publishing, and production deployment require separate approval.
