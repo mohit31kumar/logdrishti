@@ -24,7 +24,7 @@ Use the README bootstrap sequence. Set a stable random JWT_SIGNING_KEY (at least
 
 ## Status
 
-Repository implementation and automated tests are not equivalent to actual production or live traffic verification. Hosting selection, staging access, SMTP/GitHub credentials, real load measurement, namespace availability and publication remain operator/release gates.
+Repository implementation and automated tests are not equivalent to actual production or live traffic verification. Real B2B staging access, authorized workload hosting, live GitHub OAuth, and real load measurement remain operator/release gates. The hosted synthetic pilot and public early-access SDK releases are separately verified; neither establishes production readiness.
 
 The release preflight script builds and packs the three SDK packages without publishing them: `bash scripts/release-preflight.sh`. Verification links use URL fragments so tokens are not sent to reverse-proxy access logs.
 
@@ -61,4 +61,4 @@ a separate disposable Redis service.
 
 ## Phase 10 release
 
-Follow [the npm release runbook](npm.md). The hosted synthetic pilot is verified; actual publication remains dependent on npm scope ownership, staging credentials and maintainer approval.
+Follow [the npm release runbook and verified release evidence](npm.md). The hosted synthetic pilot is verified. The approved public early-access SDKs (Node 0.2.1, Express 0.1.1, Socket.IO 0.1.1) were staged using OIDC only and approved using maintainer 2FA; fresh npm installation, checksums, registry signatures and provenance attestations passed. Account-side cleanup of the unused first-release credential remains pending reauthentication. Real B2B non-production pilot deployment and production readiness remain separate decisions.
