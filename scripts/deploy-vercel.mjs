@@ -189,7 +189,7 @@ export async function deploy({
       // project-filtered list if necessary, rather than assuming identity.
       if (!result.projectId || !result.url) {
         const list = await request(
-          `/v6/deployments?projectId=${config.project}&target=production&limit=20`,
+          `/v7/deployments?projectId=${config.project}&target=production&limit=20`,
         );
         const match = list.deployments?.find((item) => item.uid === id);
         if (
