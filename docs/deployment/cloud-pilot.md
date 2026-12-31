@@ -18,7 +18,7 @@ No Docker, paid plans, SDK publication or production credentials are authorized.
 - Vercel Hobby: single static dashboard, default domain, personal/demo use only.
 - Gmail API with OAuth over HTTPS: Render free services block SMTP ports 25, 465
   and 587. Native installations retain SMTP as the default.
-- GitHub Actions: Render after CI checks pass; dashboard CLI deployment only
+- GitHub Actions: Render after CI checks pass; dashboard REST deployment only
   following the full CI verification job.
 
 A sleeping service cannot guarantee live logs or timely maintenance. Redis rate
@@ -78,17 +78,24 @@ GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in Render together.
 The repo's `vercel.json` disables Git-triggered Vercel deployments. Connect
 the project to Actions via the `cloud-pilot` GitHub environment. Restrict
 deployment to main; protect main from unreviewed pushes. Set environment secret
-VERCEL_TOKEN with least Vercel account access. Add environment variables:
+VERCEL_TOKEN with least Vercel account access (project-scoped where supported).
+Never paste the token in chat or commit it. Add environment variables:
 
 - VERCEL_ORG_ID and VERCEL_PROJECT_ID (actual project IDs).
 - RENDER_API_ORIGIN (actual HTTPS *.onrender.com origin, no trailing slash).
-- VERCEL_CLI_VERSION (reviewed exact CLI version; not a floating tag).
 
 Set repository Actions variable CLOUD_DEPLOY_ENABLED=true only after the
 backend is ready and variables are configured. Run the CI workflow on main
 with workflow_dispatch for the first dashboard release; subsequent main pushes
-trigger automatic deployment only if verify succeeds. Install, pull, build,
-and deploy prebuilt output; token is scoped to the two CLI authentication steps.
+trigger automatic deployment only if verify succeeds. The deploy job builds the
+verified commit with the frozen lockfile and uploads only the static dashboard
+assets and generated routing config via the Vercel REST API. The token is
+exposed only to the REST step, not install/build or PR jobs. The script polls
+for a READY production deployment; failed/timeout deployments fail the job.
+No Vercel CLI or version variable is required. The deployment uses the Other
+(static) preset with no remote install/build command; the static files are
+served from public/. Protect main with required pull requests and the verify
+CI check (no reviewer count required for this single-owner pilot).
 No backend credentials belong in Vercel or GitHub's environment.
 
 The workflow generates the same-origin /api rewrite from the real Render
