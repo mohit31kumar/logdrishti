@@ -1,7 +1,7 @@
 {
   "name": "@logdrishti/node",
   "version": "0.2.0",
-  "private": true,
+  "private": false,
   "type": "module",
   "scripts": {
     "build": "tsup src/index.ts src/register.ts --format esm,cjs --dts --clean --target node22",
@@ -53,5 +53,21 @@
     "type": "git",
     "url": "git+https://github.com/mohit31kumar/logdrishti.git",
     "directory": "packages/sdk-node"
+  },
+  "description": "Capture Node.js application logs and process health for LogDrishti.",
+  "keywords": [
+    "logging",
+    "observability",
+    "nodejs",
+    "monitoring",
+    "logs"
+  ],
+  "homepage": "https://github.com/mohit31kumar/logdrishti#readme",
+  "bugs": {
+    "url": "https://github.com/mohit31kumar/logdrishti/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   }
 }

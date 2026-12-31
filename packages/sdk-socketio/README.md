@@ -1,4 +1,8 @@
-# @logdrishti/socket.io (release candidate)
+# @logdrishti/socket.io
+
+```bash
+npm install @logdrishti/node @logdrishti/socket.io
+```
 
 Optional Socket.IO lifecycle logging. Initialize Node SDK first:
 
@@ -9,4 +13,4 @@ const detach = attachSocketLogging(io, monitoring);
 detach();
 ```
 
-Observes connection and disconnect only; no socket IDs, room memberships, handshake details, event payloads, or authentication values. Detached listeners are removed. Compatible with the existing application Socket.IO server. Private until separate publication approval.
+Observes connection and disconnect only; no socket IDs, room memberships, handshake details, event payloads, or authentication values. Detached listeners are removed. Compatible with the existing application Socket.IO server. Use only with an authorized LogDrishti project. The free hosted pilot is for personal synthetic testing, not customer workloads.

@@ -1,8 +1,8 @@
 # LogDrishti
 
-See beyond your terminal. An independent, self-hostable application logging and monitoring platform, with a future managed cloud offering. This repository is public for development. Official V1 and npm releases require separate approval.
+See beyond your terminal. An independent, self-hostable application logging and monitoring platform, with a future managed cloud offering. This repository is public for development. Official V1 production operation remains a separate milestone.
 
-**Status: V1 implementation candidate — production pilot and release pending.** Includes the Node SDK, authenticated ingestion, multi-tenant accounts, live dashboard, scoped keys, session monitoring, and maintenance worker. No production deployments or npm publishing have been performed. Do not connect production applications until the staging/security/pilot gates have been passed.
+**Status: Early-access SDK release candidate — hosted synthetic pilot verified; production pilot pending.** Includes the Node SDK, authenticated ingestion, multi-tenant accounts, live dashboard, scoped keys, session monitoring, and maintenance worker. The free hosted synthetic pilot is not a production service. Do not connect production applications until the staging/security/pilot gates have been passed.
 
 ## Requirements
 
@@ -39,7 +39,7 @@ Unit/API tests use Vitest and Supertest; integration tests require real services
 
 ## Scope and release
 
-The SDK package names are provisional; ownership of the @logdrishti npm scope must be confirmed before release. All workspace packages are private as a publication safeguard. No automatic publishing or deployments. MIT license.
+The three public SDK candidates are `@logdrishti/node`, `@logdrishti/express`, and `@logdrishti/socket.io`. Internal workspaces remain private. The first npm release uses a manual, main-only staging workflow and maintainer approval. See [npm release instructions](docs/release/npm.md). MIT license.
 
 See [V1 candidate and launch checklist](docs/release/v1-candidate.md) for API, deployment and verification details.
 

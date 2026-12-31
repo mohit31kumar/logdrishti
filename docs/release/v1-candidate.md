@@ -20,13 +20,13 @@ Use the README bootstrap sequence. Set a stable random JWT_SIGNING_KEY (at least
 2. Run native setup, migrations once, PM2 and Nginx on an isolated staging system. Use minimum privileges, TLS, private DB/Redis, encrypted backups, same-origin static dashboard/API and secure cookies. Verify forwarded IP handling with proxy enabled only behind trusted local Nginx.
 3. Verify registration, verification, password reset, OAuth/linking, invitation, cross-org and revocation tests; test SDK on a non-production copy of the B2B application including network disconnect/recovery, crashes, multiple replicas, redaction and retention. Exercise SSE reconnect across replicas and measure event latency, throughput, resource use, and cleanup lag at realistic load; tune quotas/pools based on measured data.
 4. Approve staging-to-production rollout separately. No remote shell/control feature is included. Stop SDK with its shutdown/disable option if application overhead or disclosure risk arises.
-5. Confirm npm namespace ownership and approve official version/release. All packages remain private; build and inspect tarballs locally with `pnpm --filter @logdrishti/node pack` (likewise adapters). Do not publish until approved. Set release versions and public access only for approved SDK packages, not internal API/dashboard/worker packages. Verify ESM/CommonJS and types from packed artifacts, review license/dependency/security scan, tag changelog and publish using authorized credentials, then install-test from npm.
+5. Confirm npm namespace ownership and approve official version/release. Prior to Phase 10 all packages remained private; the approved SDK candidates now use public metadata with a manual staged release. Build and inspect tarballs locally with `pnpm --filter @logdrishti/node pack` (likewise adapters). Do not publish until approved. Set release versions and public access only for approved SDK packages, not internal API/dashboard/worker packages. Verify ESM/CommonJS and types from packed artifacts, review license/dependency/security scan, tag changelog and publish using authorized credentials, then install-test from npm.
 
 ## Status
 
 Repository implementation and automated tests are not equivalent to actual production or live traffic verification. Hosting selection, staging access, SMTP/GitHub credentials, real load measurement, namespace availability and publication remain operator/release gates.
 
-The release preflight script builds and packs the three private SDK packages without publishing them: `bash scripts/release-preflight.sh`. Verification links use URL fragments so tokens are not sent to reverse-proxy access logs.
+The release preflight script builds and packs the three SDK packages without publishing them: `bash scripts/release-preflight.sh`. Verification links use URL fragments so tokens are not sent to reverse-proxy access logs.
 
 ### Phase 07 local pilot result
 
@@ -42,7 +42,7 @@ unverified. No hosting resources or public registry releases were created.
 The enhanced release preflight extracts the private packed SDKs into a
 temporary consumer's node_modules directory and checks package metadata,
 license, exports, dependency version alignment and ESM/CommonJS runtime imports
-and TypeScript compilation. No registry install, credentials, private-flag
+and TypeScript compilation. At that time no registry install, credentials, private-flag
 changes, version bump or publication are necessary for these checks.
 
 ### Dependency hardening before release
@@ -58,3 +58,7 @@ not a guarantee of future security; CI now runs the high/critical audit gate.
 The new BullMQ major version must be validated with existing queues before
 any deployment that would reuse a persistent Redis database; the pilot uses
 a separate disposable Redis service.
+
+## Phase 10 release
+
+Follow [the npm release runbook](npm.md). The hosted synthetic pilot is verified; actual publication remains dependent on npm scope ownership, staging credentials and maintainer approval.
