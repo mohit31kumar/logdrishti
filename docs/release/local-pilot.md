@@ -95,7 +95,7 @@ pnpm --filter @logdrishti/node pack --pack-destination /tmp/logdrishti-local-pac
 
 From a **non-production** B2B application checkout, install the generated
 `logdrishti-node-*.tgz` using its exact filename (e.g. `pnpm add
-/tmp/logdrishti-local-packs/logdrishti-node-0.2.0.tgz`). Run the normal local
+/tmp/logdrishti-local-packs/logdrishti-node-0.2.1.tgz`). Run the normal local
 LogDrishti stack as described in the root README; the automated pilot itself
 shuts down when finished. Configure real local mail delivery or a local SMTP
 sandbox for manual account verification. Create an ingestion key from your
