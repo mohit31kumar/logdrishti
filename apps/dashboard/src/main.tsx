@@ -8,7 +8,6 @@ import {
 import { BrowserRouter } from "react-router";
 import {
   Activity,
-  Eye,
   Moon,
   Sun,
   Database,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import "./styles.css";
 import { AuthenticatedApp } from "./workspace";
+import { BrandLogo } from "./brand";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -58,10 +58,7 @@ function App() {
   return (
     <div className={dark ? "shell dark-theme" : "shell"}>
       <aside>
-        <div className="brand">
-          <Eye size={25} />
-          <span>LogDrishti</span>
-        </div>
+        <BrandLogo dark={dark} compactOnMobile />
         <div className="nav">
           <Activity size={18} /> Overview
         </div>
