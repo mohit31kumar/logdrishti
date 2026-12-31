@@ -3,14 +3,14 @@
 The first public early-access releases were published on 31 December 2026.
 The hosted synthetic pilot is not a commercial or production service.
 
-| Package                 | Initial release   |
-| ----------------------- | ----------------- |
-| `@logdrishti/node`      | 0.2.0             |
-| `@logdrishti/express`   | 0.1.0             |
-| `@logdrishti/socket.io` | 0.1.0             |
+| Package                 | Initial release | Latest verified release |
+| ----------------------- | --------------- | ----------------------- |
+| `@logdrishti/node`      | 0.2.0           | 0.2.1                   |
+| `@logdrishti/express`   | 0.1.0           | 0.1.1                   |
+| `@logdrishti/socket.io` | 0.1.0           | 0.1.1                   |
 
-The approved Phase 10.1 patch candidates are Node 0.2.1, Express 0.1.1 and
-Socket.IO 0.1.1. They are not public until maintainer approval in npm.
+The Phase 10.1 patch versions were staged via OIDC and published on 31 December
+2026 after maintainer 2FA approval. All three public latest tags were verified.
 
 All three target Node.js 22+, support JavaScript/TypeScript and ESM/CommonJS,
 and use MIT licensing. The adapters depend on the exact packed Node SDK
@@ -54,7 +54,9 @@ After all three packages are successfully published and verified from npm,
 revoke the temporary first-release granular token and delete the obsolete
 `NPM_STAGE_TOKEN` secret from the GitHub `npm-release` environment. Avoid
 unrelated tokens or secrets. The new workflow no longer reads that secret or
-any persistent npm credential.
+any persistent npm credential. Account-side cleanup remains pending until the
+maintainer completes npm token revocation and GitHub reauthentication; successful
+publication does not require this legacy credential.
 
 ## Version management
 
@@ -98,8 +100,8 @@ any persistent npm credential.
   Approve the core Node SDK **first** if included, then the optional adapters,
   using your account's 2FA. This is the public registry publication step.
 - Verify fresh installation from the registry in a clean temporary consumer.
-  For the initial release:
-  `npm install @logdrishti/node@0.2.0 @logdrishti/express@0.1.0 @logdrishti/socket.io@0.1.0`.
+  For the verified Phase 10.1 release:
+  `npm install @logdrishti/node@0.2.1 @logdrishti/express@0.1.1 @logdrishti/socket.io@0.1.1`.
 - Check ESM and CommonJS imports and the `@logdrishti/node/register` preload
   with `LOGDRISHTI_ENABLED=false`; use `tsc --noEmit` with NodeNext for both
   TypeScript module formats. Verify npm provenance, tarball checksums, and
@@ -108,3 +110,19 @@ any persistent npm credential.
 The initial installation, package checksums, import modes, TypeScript types
 and exact dependency resolution were verified from npm on 31 December 2026.
 No paid npm plan is required for the approved public packages.
+
+## Phase 10.1 release verification — 31 December 2026
+
+- [OIDC verification](https://github.com/mohit31kumar/logdrishti/actions/runs/53008784871) passed for all packages without modifying the registry.
+- [Patch PR #6](https://github.com/mohit31kumar/logdrishti/pull/6) and its required CI passed; release source commit `647cf984b2163848ab3d9588b3a45e66b15edac5`.
+- [Stage-only release run #7](https://github.com/mohit31kumar/logdrishti/actions/runs/53011012011) passed OIDC, duplicate/version checks, verified artifact transfer and signed provenance; the maintainer approved all stages.
+- A fresh npm consumer install succeeded. Latest tags, exact adapter dependency on Node SDK 0.2.1, ESM/CommonJS and both NodeNext TypeScript declaration formats, disabled preload and MIT license checks passed. Downloaded archives matched CI SHA-256 and staging SHA-1; lockfile SHA-512 integrity matched. `npm audit signatures` verified all three registry signatures and provenance attestations.
+- The three downloaded tarball SHA-256 values:
+
+  ```text
+  7da7315dd5b40bbb6b2809bcc078d85d192da6d607d4f209df59d57bbb022fe9  logdrishti-node-0.2.1.tgz
+  c097a9f79f5cd337028fa737d928bac3357da9e6e0aba6750778f19749ed88fc  logdrishti-express-0.1.1.tgz
+  0504d6a7390d15ff52eab751f3543e2db7c6c023c84229ea3cca9a543e790a57  logdrishti-socket.io-0.1.1.tgz
+  ```
+
+- No real B2B workload is authorized by this SDK release; the hosted deployment remains a synthetic pilot.
