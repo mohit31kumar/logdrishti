@@ -1,5 +1,7 @@
 # Phase 02 — Core Node SDK and wire contract
 
+**Historical implementation milestone with protocol details.** The implementation boundary below describes Phase 02, not the current platform. Published packages and implemented server endpoints are documented in the [Node SDK](../../packages/sdk-node/README.md) and [current API reference](../guides/platform.md).
+
 ## Implementation boundary
 
 Core capture, normalization, filtering, configurable redaction, bounded buffering, optional asynchronous disk spool, HTTP delivery, retries, session and heartbeat signals, and process lifecycle safety are implemented. Express and Socket.IO adapters, platform identity, tenant enforcement, real server-side ingestion, PostgreSQL event persistence, retention and live SSE await their planned phases. The platform returns 404 on ingestion routes until those controls exist. All packages remain unpublished.

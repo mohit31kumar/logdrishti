@@ -1,0 +1,34 @@
+[
+  {"group":"Start here","pages":[
+    {"source":"docs/index.md","route":"index.html","title":"Overview","summary":"What LogDrishti does, how it works, and current release status."},
+    {"source":"docs/guides/quickstart.md","route":"quickstart.html","title":"Quickstart","summary":"Run locally, create an ingestion key, and send your first synthetic log."},
+    {"source":"docs/guides/troubleshooting.md","route":"troubleshooting.html","title":"Troubleshooting","summary":"Resolve delivery, networking, email, and lifecycle issues safely."}
+  ]},
+  {"group":"SDKs","pages":[
+    {"source":"packages/sdk-node/README.md","route":"sdks/node.html","title":"Node.js","summary":"Capture logs, configure redaction, buffering, retries, and shutdown."},
+    {"source":"packages/sdk-express/README.md","route":"sdks/express.html","title":"Express","summary":"HTTP request lifecycle integration."},
+    {"source":"packages/sdk-socketio/README.md","route":"sdks/socket-io.html","title":"Socket.IO","summary":"Connection and disconnection lifecycle integration."},
+    {"source":"docs/sdk/phase-02.md","route":"sdks/wire-protocol.html","title":"Wire protocol","summary":"Historical Phase 02 protocol and reliability contract."}
+  ]},
+  {"group":"Platform","pages":[
+    {"source":"docs/guides/platform.md","route":"platform.html","title":"API & security","summary":"Data flow, access control, core routes, retention, and security."},
+    {"source":"docs/deployment/native-vps.md","route":"deploy/native-vps.html","title":"Native VPS","summary":"Docker-free deployment with PM2, Nginx, PostgreSQL, and Redis."},
+    {"source":"docs/deployment/cloud-pilot.md","route":"deploy/cloud-pilot.html","title":"Cloud demo","summary":"Personal synthetic free-tier demo, provider constraints and configuration."}
+  ]},
+  {"group":"Releases & contributing","pages":[
+    {"source":"CHANGELOG.md","route":"changelog.html","title":"Changelog","summary":"Published SDK versions and implementation milestones."},
+    {"source":"docs/release/npm.md","route":"release/npm.html","title":"npm releases","summary":"Trusted publishing, verification and credential cleanup."},
+    {"source":"docs/release/v1-candidate.md","route":"release/v1-candidate.html","title":"V1 readiness","summary":"Candidate API contract, release status and readiness gates."},
+    {"source":"docs/release/local-pilot.md","route":"release/local-pilot.html","title":"Local pilot","summary":"Disposable synthetic acceptance tests."},
+    {"source":"docs/release/b2b-pilot.md","route":"release/b2b-pilot.html","title":"B2B pilot (paused)","summary":"Proposed isolated non-production application pilot."},
+    {"source":"docs/guides/documentation.md","route":"contributing.html","title":"Documentation","summary":"Build, contribute and publish the documentation site."}
+  ]},
+  {"group":"Historical records","pages":[
+    {"source":"docs/architecture/phase-01.md","route":"history/architecture.html","title":"Phase 01 architecture","summary":"Original approved architecture decisions.","historical":true},
+    {"source":"docs/api/foundation.md","route":"history/api.html","title":"API foundation","summary":"Original API planning record.","historical":true},
+    {"source":"docs/sdk/foundation.md","route":"history/sdk.html","title":"SDK foundation","summary":"Original private SDK planning record.","historical":true},
+    {"source":"docs/security/baseline.md","route":"history/security.html","title":"Security baseline","summary":"Initial security design record.","historical":true},
+    {"source":"docs/verification.md","route":"history/verification.html","title":"Phase 01 verification","summary":"Original foundation verification results.","historical":true},
+    {"source":"docs/sdk/verification-phase-02.md","route":"history/sdk-verification.html","title":"Phase 02 verification","summary":"Original SDK verification results.","historical":true}
+  ]}
+]
