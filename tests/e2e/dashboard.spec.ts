@@ -11,7 +11,15 @@ test("overview reports infrastructure and toggles theme", async ({ page }) => {
     page.getByRole("heading", { name: "Platform overview" }),
   ).toBeVisible();
   await expect(page.getByText("Connected", { exact: true })).toHaveCount(2);
+  const logo = page.getByRole("img", { name: "LogDrishti", exact: true });
+  await expect(logo).toHaveAttribute("src", /log-drishti-dark\.svg$/);
+  await expect.poll(() => logo.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute("href", /log-drishti-mark\.svg$/);
   await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(logo).toHaveAttribute("src", /log-drishti\.svg$/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => logo.evaluate((element) => (element as HTMLImageElement).currentSrc)).toMatch(/log-drishti-mark\.svg$/);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(
     page.getByRole("button", { name: "Switch to dark theme" }),
   ).toBeVisible();
@@ -82,6 +90,7 @@ test("authenticated workspace displays scoped logs and switches projects", async
   });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Live logs" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "LogDrishti", exact: true })).toBeVisible();
   await expect(page.getByText("Database connection failed")).toBeVisible();
   await page.getByRole("button", { name: "API keys" }).click();
   await expect(
@@ -90,4 +99,21 @@ test("authenticated workspace displays scoped logs and switches projects", async
   await expect(
     page.getByRole("heading", { name: "Create an ingestion key" }),
   ).toBeVisible();
+});
+
+test("sign-in uses the dark library wordmark", async ({ page }) => {
+  await page.route("**/api/v1/auth/config", (route) =>
+    route.fulfill({ status: 200, json: { registrationMode: "public", github: false } }),
+  );
+  await page.route("**/api/v1/auth/me", (route) =>
+    route.fulfill({ status: 401, json: { error: "Unauthorized" } }),
+  );
+  await page.route("**/api/v1/auth/refresh", (route) =>
+    route.fulfill({ status: 401, json: { error: "Unauthorized" } }),
+  );
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  const logo = page.getByRole("img", { name: "LogDrishti", exact: true });
+  await expect(logo).toHaveAttribute("src", /log-drishti-dark\.svg$/);
+  await expect.poll(() => logo.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
