@@ -1,5 +1,7 @@
 # @logdrishti/socket.io
 
+Published early-access version: 0.1.1. See the [documentation](https://mohit31kumar.github.io/logdrishti/).
+
 ```bash
 npm install @logdrishti/node @logdrishti/socket.io
 ```
