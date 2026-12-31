@@ -1,6 +1,6 @@
 # Phase 11 — proposed non-production application pilot
 
-**Status:** planning only; acceptance and implementation require operator approval. Phase 10.1 public early-access SDK release and credential cleanup are complete ([release evidence](npm.md)). This phase does not authorize production monitoring, a new npm release, paid services, or changes to the existing hosted synthetic pilot.
+**Status:** paused by maintainer for documentation work. Planning only; acceptance and implementation require operator approval. Phase 10.1 public early-access SDK release and credential cleanup are complete ([release evidence](npm.md)). This phase does not authorize production monitoring, a new npm release, paid services, or changes to the existing hosted synthetic pilot.
 
 ## Scope and approvals
 
