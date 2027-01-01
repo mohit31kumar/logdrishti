@@ -1,30 +1,142 @@
-# LogDrishti
+<div align="center">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/dashboard/public/brand/log-drishti-dark.svg" />
-  <img alt="LogDrishti" src="apps/dashboard/public/brand/log-drishti.svg" width="240" />
+  <img alt="LogDrishti" src="apps/dashboard/public/brand/log-drishti.svg" width="340" />
 </picture>
 
-Brand artwork by Mohit Kumar, from [Shaitanishakti Icons](https://github.com/mohit31kumar/shaitanishakti-icons). See [brand usage terms](branding/README.md).
+# LogDrishti
 
-See beyond your terminal. An independent, self-hostable application logging and monitoring platform, with a future managed cloud offering. This repository is public for development. Official V1 production operation remains a separate milestone.
+**See beyond your terminal.**
 
-**Status: Public early-access SDKs — hosted synthetic pilot verified; production pilot pending.** Includes the Node SDK, authenticated ingestion, multi-tenant accounts, live dashboard, scoped keys, session monitoring, and maintenance worker. The free hosted synthetic pilot is not a production service. Do not connect production applications until the staging/security/pilot gates have been passed.
+Open-source, self-hostable application logging and monitoring for developers.
 
-## Documentation
+[![Node SDK](https://img.shields.io/npm/v/@logdrishti/node?label=Node%20SDK)](https://www.npmjs.com/package/@logdrishti/node)
+[![Express](https://img.shields.io/npm/v/@logdrishti/express?label=Express)](https://www.npmjs.com/package/@logdrishti/express)
+[![Socket.IO](https://img.shields.io/npm/v/@logdrishti/socket.io?label=Socket.IO)](https://www.npmjs.com/package/@logdrishti/socket.io)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Status](https://img.shields.io/badge/status-early%20access-orange)](#project-status)
 
-[Read the official documentation](https://mohit31kumar.github.io/logdrishti/) — start with the [local quickstart](docs/guides/quickstart.md), [platform and API reference](docs/guides/platform.md), [SDK guides](packages/sdk-node/README.md), [troubleshooting](docs/guides/troubleshooting.md), and [native VPS deployment](docs/deployment/native-vps.md).
+[Documentation](https://mohit31kumar.github.io/logdrishti/) · [Quickstart](docs/guides/quickstart.md) · [Report an issue](https://github.com/mohit31kumar/logdrishti/issues)
 
-## Requirements
+</div>
 
-- Node.js 24 LTS and pnpm 11.25.0 (pinned bootstrap version)
-- PostgreSQL and Redis running natively or as managed services
-- Git, Linux shell for deployment; PM2 and Nginx for native deployment
-- No Docker or Docker Compose
+## Why LogDrishti?
+
+Application logs should not be scattered across terminals, servers and services. LogDrishti brings them into a centralized workspace where developers can inspect application output, investigate failures and monitor process connectivity without replacing their existing terminal workflow.
+
+Run the platform on your own infrastructure and connect your Node.js applications through lightweight SDKs.
+
+## Features
+
+| Capability | What you get |
+| --- | --- |
+| Live logging | Real-time log streaming, history, search, filters and JSON export |
+| Application monitoring | Process heartbeats, connectivity status, uptime and memory metrics |
+| Node.js capture | Console, stdout, stderr, warnings and uncaught exception monitoring |
+| Framework adapters | Optional Express request and Socket.IO lifecycle instrumentation |
+| Resilient delivery | Batching, bounded queues, retry backoff and optional disk buffering |
+| Data protection | Configurable SDK and server-side redaction |
+| Team workspaces | Organizations, projects, role-based access and scoped ingestion keys |
+| Administration | Retention policies, event quotas, key rotation and audit activity |
+
+The SDK preserves original terminal output and is designed to fail open when monitoring is unavailable. Redaction is defense in depth, not a guarantee that every secret will be removed.
+
+## SDKs
+
+| Package | Purpose |
+| --- | --- |
+| [@logdrishti/node](https://www.npmjs.com/package/@logdrishti/node) | Core Node.js SDK, ESM and CommonJS, TypeScript declarations, zero runtime dependencies |
+| [@logdrishti/express](https://www.npmjs.com/package/@logdrishti/express) | Express 4/5 request lifecycle logging |
+| [@logdrishti/socket.io](https://www.npmjs.com/package/@logdrishti/socket.io) | Socket.IO instrumentation |
+
+### Connect an application
+
+Install the SDK in a Node.js 22+ application:
 
 ```bash
+npm install @logdrishti/node
+```
+
+Create a project and a scoped ingestion key in your own LogDrishti installation. Configure the API base origin and key through private server-side environment variables.
+
+```js
+import { initialize } from "@logdrishti/node";
+
+const monitoring = initialize({
+  endpoint: process.env.LOGDRISHTI_ENDPOINT,
+  apiKey: process.env.LOGDRISHTI_API_KEY,
+  service: "example-api",
+  environment: "development",
+});
+
+console.info("Example application started");
+monitoring.log("info", "Sample event", { requestId: "demo" });
+```
+
+The service and environment must match the ingestion key. Initialize once before application logging and call `await monitoring.shutdown({ timeoutMs: 5000 })` in your existing graceful shutdown handler. Use HTTPS outside loopback development; never expose keys in frontend code.
+
+For Express applications, install the optional adapter and register it before your routes:
+
+```bash
+npm install @logdrishti/express
+```
+
+```js
+import { requestLogging } from "@logdrishti/express";
+
+app.use(requestLogging(monitoring));
+```
+
+See the [Node SDK guide](packages/sdk-node/README.md), [Express guide](packages/sdk-express/README.md) and [Socket.IO guide](packages/sdk-socketio/README.md) for configuration and complete examples.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Node.js applications] --> B[LogDrishti SDK]
+    B -->|Authenticated batches| C[Ingestion API]
+    C --> D[(PostgreSQL)]
+    C --> E[(Redis)]
+    E --> F[Maintenance worker]
+    F --> D
+    D --> C
+    C -->|History and live SSE| G[React dashboard]
+```
+
+The SDK captures and redacts events before transport. The API authenticates scoped keys and persists events; the dashboard reads authorized history and live streams. Background maintenance uses Redis and BullMQ.
+
+## Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| SDK and API | Node.js, TypeScript |
+| Dashboard | React, Vite, Tailwind CSS, TanStack Query |
+| Storage | PostgreSQL, Sequelize, Umzug |
+| Background jobs | Redis, BullMQ |
+| Monorepo | pnpm, Turborepo |
+| Testing and automation | Vitest, Supertest, Playwright, GitHub Actions |
+
+## Self-hosting
+
+### Requirements
+
+- Node.js 24 LTS and pnpm 11.25.0 for the platform
+- PostgreSQL and Redis (native or managed)
+- Git and an authorized SMTP sender or local SMTP sandbox
+- PM2 and Nginx for the documented native VPS deployment
+
+No Docker required.
+
+```bash
+git clone https://github.com/mohit31kumar/logdrishti.git
+cd logdrishti
 cp .env.example .env
-# Configure PostgreSQL, Redis, SMTP, APP_ORIGIN, JWT_SIGNING_KEY in .env; never commit it.
+```
+
+Configure the database, Redis, SMTP, application origin and a unique JWT signing key in `.env`. Never commit secrets. Use isolated development services.
+
+```bash
 pnpm install --frozen-lockfile
 pnpm build
 pnpm db:migrate
@@ -32,38 +144,53 @@ pnpm db:status
 pnpm dev
 ```
 
-Dashboard: http://localhost:5173 · API: http://127.0.0.1:4000/api/v1/health/live. Vite proxies /api to the API. Use separate terminal processes if needed: `pnpm --filter @logdrishti/server dev`, `pnpm --filter @logdrishti/worker dev`, `pnpm --filter @logdrishti/dashboard dev`. Build shared packages before starting dev.
+Open the [local dashboard](http://localhost:5173) and check [API readiness](http://127.0.0.1:4000/api/v1/health/ready). Follow the [complete quickstart](docs/guides/quickstart.md) for account verification, key creation and synthetic test logs.
 
-## Verification
+## Documentation
+
+The [official documentation website](https://mohit31kumar.github.io/logdrishti/) is the starting point for developers and operators.
+
+| Guide | Description |
+| --- | --- |
+| [Quickstart](docs/guides/quickstart.md) | Run the platform and connect a sample application |
+| [Platform and API](docs/guides/platform.md) | Accounts, projects, ingestion and dashboard behavior |
+| [Native VPS deployment](docs/deployment/native-vps.md) | Deployment and infrastructure configuration |
+| [Security](docs/security/baseline.md) | Security model and operational considerations |
+| [Troubleshooting](docs/guides/troubleshooting.md) | Diagnose common integration issues |
+| [Changelog](CHANGELOG.md) | Release history |
+
+## Project status
+
+LogDrishti is in **public early access**. The SDKs are published on npm and synthetic local and hosted pilots have been verified. Real-world production validation is still pending. The hosted synthetic pilot is not a production service; do not send customer or production data to it.
+
+Future priorities include real-world non-production validation, operational hardening, performance measurements and a potential managed cloud offering. See the [release readiness checklist](docs/release/v1-candidate.md).
+
+## Contributing
+
+Issues, feedback and pull requests are welcome. For substantial changes, open an issue to discuss the approach first. Use synthetic data in tests and never include secrets or private application logs in contributions.
+
+Run the relevant checks before submitting a pull request:
 
 ```bash
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
-pnpm test:integration  # requires a disposable native PostgreSQL database and Redis
+pnpm test:integration
 pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-Unit/API tests use Vitest and Supertest; integration tests require real services, and Playwright tests verify the dashboard with controlled API responses. GitHub Actions runs all checks without container services. See [SDK guide](packages/sdk-node/README.md), [Phase 02 wire protocol](docs/sdk/phase-02.md), [deployment](docs/deployment/native-vps.md), [architecture](docs/architecture/phase-01.md), [security](docs/security/baseline.md), [SDK](docs/sdk/foundation.md), and [API](docs/api/foundation.md).
+Integration tests require disposable PostgreSQL and Redis services. See the [local pilot guide](docs/release/local-pilot.md) for full-stack verification.
 
-## Scope and release
+## License and credits
 
-The latest verified SDK releases are available on npm: [@logdrishti/node](https://www.npmjs.com/package/@logdrishti/node) (0.2.1), [@logdrishti/express](https://www.npmjs.com/package/@logdrishti/express) (0.1.1), and [@logdrishti/socket.io](https://www.npmjs.com/package/@logdrishti/socket.io) (0.1.1). Internal workspaces remain private. Subsequent versions use a manual, main-only staged workflow with npm trusted publishing and maintainer 2FA approval. See [npm release instructions](docs/release/npm.md). MIT license.
+Software is released under the [MIT License](LICENSE).
 
-See [V1 candidate and launch checklist](docs/release/v1-candidate.md) for API, deployment and verification details.
+Created by [Mohit Kumar](https://github.com/mohit31kumar). Official logo artwork comes from [Shaitanishakti Icons](https://github.com/mohit31kumar/shaitanishakti-icons) and is subject to separate [brand usage terms](branding/README.md).
 
-### Local pilot (Phase 07)
+<div align="center">
 
-After the regular build and tests, run the documented
-[Docker-free local pilot](docs/release/local-pilot.md) against a disposable
-native PostgreSQL database and a separate Redis instance. This exercises the
-compiled SDK, real browser dashboard, API and BullMQ worker with synthetic data.
-CI runs the same pilot; no external deployment or npm publishing is required.
+**Your logs. One workspace.**
 
-### Cloud pilot (Phase 09)
-
-See the [free cloud pilot preflight](docs/deployment/cloud-pilot.md) for the
-managed PostgreSQL connection settings, deployment requirements and provider
-limitations. The hosted synthetic pilot has been verified; real commercial and production operation is still pending. The proposed [Phase 11 B2B pilot](docs/release/b2b-pilot.md) is paused while documentation is updated.
+</div>
